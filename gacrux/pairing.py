@@ -20,10 +20,12 @@ import networkx as nx
 
 
 if __name__[:7] == "gacrux." or __package__ is not None and __package__ == "gacrux":
+    from gacrux import chessjson
     from gacrux.crosstable import crosstable, flt
     from gacrux import helpers
     from gacrux.gacruxexeptions import GacruxNoLegalPairing
 else:
+    import chessjson
     from crosstable import crosstable, flt
     import helpers
     from gacruxexeptions import GacruxNoLegalPairing
@@ -121,6 +123,7 @@ class pairing:
     # constructor function
     def __init__(self, tournament, rnd, params):
         # helpers.json_output(sys.stdout, cmps[12]['tiebreakDetails'])
+        self.chj = chessjson.chessjson()
         self.tournament = tournament
         self.rnd = rnd
         self.numcompetitors = len(tournament["competitors"])
@@ -140,9 +143,8 @@ class pairing:
         self.showtime = "time" in self.experimental
 
     def get_topcolor(self, tournament, defcolor):
-        if "topColor" in tournament:
-            # print("Topcolor if", tournament["topColor"].lower())
-            return tournament["topColor"].lower()
+        if (topcolor := self.chj.get_regulation(tournament, "topColor")) is not None:
+            return topcolor.lower()
         return self.draw_topcolor(defcolor)
 
     def draw_topcolor(self, defcolor):

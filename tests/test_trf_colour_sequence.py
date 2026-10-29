@@ -50,16 +50,16 @@ def test_a_declared_colour_sequence_is_read():
     """The control: the sequence supplies the size, the colours and the first colour."""
     tournament = read(team_file("352 WBBW")).get_tournament(1)
 
-    assert tournament["teamSequence"] == "WBBW"
-    assert tournament["teamColor"] == "W"
-    assert tournament["teamSize"] == 4
+    assert tournament["regulations"]["teamSequence"] == "WBBW"
+    # assert tournament["teamColor"] == "W"
+    assert tournament["regulations"]["teamSize"] == 4
 
 
 def test_a_lower_case_sequence_is_read_as_the_same_boards():
     tournament = read(team_file("352 wb")).get_tournament(1)
 
-    assert tournament["teamSequence"] == "WB"
-    assert tournament["teamColor"] == "W"
+    assert tournament["regulations"]["teamSequence"] == "WB"
+    # assert tournament["teamColor"] == "W"
 
 
 @pytest.mark.parametrize("record", ["352", "352 WXB", "352 W B"], ids=["empty", "letter", "space"])
@@ -106,7 +106,7 @@ def test_record_352_wins_over_a_longer_roster():
     tournament = read("\n".join(lines + ["352 WB"])).get_tournament(1)
 
     assert len(tournament["competitors"][0]["cplayers"]) == 3
-    assert tournament["teamSize"] == 2
+    assert tournament["regulations"]["teamSize"] == 2
 
 
 def test_a_sequence_written_before_the_team_section_is_read_the_same_way():
@@ -116,17 +116,17 @@ def test_a_sequence_written_before_the_team_section_is_read_the_same_way():
     last = read(team_file("352 WB")).get_tournament(1)
 
     assert first == last
-    assert first["teamSequence"] == last["teamSequence"] == "WB"
-    assert first["teamSize"] == last["teamSize"] == 2
+    assert first["regulations"]["teamSequence"] == last["regulations"]["teamSequence"] == "WB"
+    assert first["regulations"]["teamSize"] == last["regulations"]["teamSize"] == 2
 
 
 @pytest.mark.parametrize("seq", ["BW", "BWWB", "B", "bwbw"])
 def test_record_352_may_lead_with_black(seq):
     tournament = read(team_file("352 " + seq)).get_tournament(1)
 
-    assert tournament["teamSequence"] == seq.upper()
-    assert tournament["teamColor"] == "B"
-    assert tournament["teamSize"] == len(seq)
+    assert tournament["regulations"]["teamSequence"] == seq.upper()
+    assert tournament["regulations"]["teamSequence"][0] == "B"
+    assert tournament["regulations"]["teamSize"] == len(seq)
 
 
 @pytest.mark.parametrize("seq,white,black", [("BW", 1, 2), ("WB", 2, 1)])
@@ -157,7 +157,7 @@ def test_a_team_event_with_no_results_has_no_board_count_without_record_352():
     """Record 310 lists a squad, reserves included, so it is not a board count."""
     tournament = read(team_file()).get_tournament(1)
 
-    assert tournament["teamSize"] == 0
+    assert tournament["regulations"]["teamSize"] == 0
     assert len(tournament["competitors"]) == 2
 
 
@@ -183,7 +183,7 @@ def test_pairing_round_one_without_record_352_goes_ahead(teams):
     assert tournament["scoreSystem"]["match"] == before["scoreSystem"]["match"]
     for competitor, original in zip(tournament["competitors"], before["competitors"]):
         assert {key: competitor[key] for key in original} == original
-    assert tournament["teamSize"] == 0
+    assert tournament["regulations"]["teamSize"] == 0
     assert tournament["gameList"] == tournament["matchList"] == []
 
 
@@ -196,7 +196,7 @@ def test_pairing_later_rounds_still_requires_a_board_count():
 
 def test_pairing_round_one_still_rejects_a_negative_board_count():
     tournament = read(team_file()).get_tournament(1)
-    tournament["teamSize"] = -1
+    tournament["regulations"]["teamSize"] = -1
 
     with pytest.raises(gacruxexeptions.GacruxInputError, match="record 352"):
         pairing_fideteam(tournament, 1, {"experimental": [], "verbose": 0})
@@ -219,7 +219,7 @@ def test_a_team_event_with_matches_still_sizes_itself_from_them():
     with open("tests/fixtures/fideteam_nocolor.trf", encoding="latin1") as handle:
         tournament = read(handle.read()).get_tournament(1)
 
-    assert tournament["teamSize"] == 2
+    assert tournament["regulations"]["teamSize"] == 2
     assert len(tournament["matchList"]) > 0
 
 
@@ -228,8 +228,8 @@ def test_board_count_is_available_before_reading_the_team_section(section):
     class Reader(trf2json.trf2json):
         def parse_trf_team(self, tournament, line):
             assert tournament["teamTournament"] is True
-            assert tournament["teamSize"] == 2
-            assert tournament["teamSequence"] == "WB"
+            assert tournament["regulations"]["teamSize"] == 2
+            assert tournament["regulations"]["teamSequence"] == "WB"
             return super().parse_trf_team(tournament, line)
 
     text = team_file("352 WB")

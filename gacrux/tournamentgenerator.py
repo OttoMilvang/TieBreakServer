@@ -190,7 +190,7 @@ class tournamentgenerator(commonmain):
         self.statistics.set_sigma(sigma) 
         self.statistics.set_team(team_members)
         exp = " ".join(self.params["experimental"])
-        ch.get_event()["eventInfo"] = {
+        ch.get_event()["regulations"] = {
             "fullName": "tournamentgenerator ver." + version.version()["version"] + " " + exp,
             "site": f"rating={rtop}, step={rstep:4.1f}, sigma={sigma:4.1f}, zpb={zpb:4.2f}, hpb={hpb:4.2f}, forfeited={forfeited:4.2f}" ,
             "federation": "FID",
@@ -201,9 +201,9 @@ class tournamentgenerator(commonmain):
             }
         
         }
-        tournament["topColor"] = "w" if fileno%2 == 0 else "b"
+        ch.put_regulation(tournament, "topColor", "w" if fileno%2 == 0 else "b")
+        ch.put_regulation(tournament, "pairingSystem", methodlist)
         tournament["accelerated"]= {"name" : params["acceleration"], "values": [] }
-        tournament["pairingSystem"] = methodlist
 
         for player in range(1, players + 1):
             rating = int(rtop - rstep*player)

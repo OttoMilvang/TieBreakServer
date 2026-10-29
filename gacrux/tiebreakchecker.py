@@ -114,7 +114,7 @@ class tiebreakchecker(commonmain):
         trf = trf2json()
         event = self.chessfile.chessjson["event"]
         tournament = self.chessfile.get_tournament(self.tournamentno)
-        tournament["rankOrder"] = [tiebreak["desc"] for tiebreak in result["tiebreaks"]]
+        # self.chj.put_regulation(tournament, "rankOrder", [tiebreak["desc"] for tiebreak in result["tiebreaks"]])
         # for (tb, comp) in zip(result["competitors"], tournament["competitors"]):
         #     comp["rank"] = tb["rank"]
         tb = {comp["cid"]: comp["rank"] for comp in result["competitors"]}

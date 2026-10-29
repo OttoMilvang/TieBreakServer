@@ -153,17 +153,17 @@ class pairing_fideteam(pairing):
     def __init__(self, tournament, rnd, params):
         # Pairing round one does not award bye points. Later rounds need the board
         # count to score any existing byes correctly.
-        teamsize = tournament.get("teamSize", 0)
+        super().__init__(tournament, rnd, params)
+        teamsize = self.chj.get_regulation(tournament, "teamSize", default=0)
         if teamsize < 0 or (rnd > 1 and teamsize == 0):
             raise GacruxInputError(
                 "team board count is unknown; give it in record 352 (TRF) or teamSize"
                 + " (JSON) before pairing a team tournament"
             )
-        super().__init__(tournament, rnd, params)
         self.rules = self.FIDETEAM_RULES[0]
         pairingsystem = params.get("methodList", [])
         if len(pairingsystem) == 0:
-            pairingsystem = tournament.get("pairingSystem", [])
+            pairingsystem = tournament["regulations"].get("pairingSystem", [])
         scoresystem = tournament.get("scoreSystem", {})
         self.numrounds = max(tournament["numRounds"], tournament["currentRound"])
 
@@ -757,7 +757,7 @@ class pairing_fideteam(pairing):
 
     So a value the file itself states - a record 152, which is the drawing of lots of art.
     4.1 - is taken as it stands, and a value the reader derived is recomputed here through
-    art. 4.3.1 rather than around it. topColorExplicit is what tells the two apart.
+    art. 4.3.1 rather than around it. topColor == topColor.upper() is what tells the two apart.
 
     In round 1 every team's primary and secondary score is zero, so art. 4.2.1 and 4.2.2
     cannot separate the two teams of a match and art. 4.2.3 makes the first-team the one
@@ -767,8 +767,9 @@ class pairing_fideteam(pairing):
     """
 
     def get_topcolor(self, tournament, defcolor):
-        if tournament.get("topColorExplicit", False) and "topColor" in tournament:
-            return tournament["topColor"].lower()
+        topcolor = self.chj.get_regulation(tournament, "topColor")
+        if topcolor is not None and topcolor == topcolor.upper():
+            return topcolor.lower()
         tpn = self.tpn_of_the_field(tournament)
         played = [
             match
@@ -778,8 +779,8 @@ class pairing_fideteam(pairing):
             and self.get_match_cid(match, "black") in tpn
         ]
         if len(played) == 0:
-            if "topColor" in tournament:
-                return tournament["topColor"].lower()
+            if topcolor is not None:
+                return topcolor.lower()
             return self.draw_topcolor(defcolor)
         # Every played match of round 1 witnesses the same lot. Take the one holding the
         # smallest TPN, so that the answer does not depend on the order of the file.

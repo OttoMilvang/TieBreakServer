@@ -572,11 +572,12 @@ class pairingchecker(commonmain):
                         lastround = currentround
                 if lastround > numrounds:
                     self.error(504, "Number of rounds = " + str(numrounds) + ", can't pair round " + str(lastround))
-                pairingSystems = list(set(tournament["pairingSystem"]) & set(self.method))
-                if len(pairingSystems) != 1:
-                    self.error(510, "Method '" + "-".join(tournament["pairingSystem"]) + "' not implemented")
+                pairingfromfile = self.chessfile.get_regulation(tournament, "pairingSystem", default=[])                    
+                pairingsystems = list(set(pairingfromfile) & set(self.method))
+                if len(pairingsystems) != 1:
+                    self.error(510, "Method '" + "-".join(pairingfromfile) + "' not implemented")
                     #self.error(504, "Number of rounds = " + str(numrounds) + ", can't pair round " + str(lastround))
-                pairingSystem = pairingSystems[0]
+                pairingsystem = pairingsystems[0]
                 if "experimental" in params and "fakerank" in params["experimental"]:
                     fwd = [0]*(len(tournament["competitors"])+1)
                     inv = [0]*(len(tournament["competitors"])+1)
@@ -590,7 +591,7 @@ class pairingchecker(commonmain):
                         for c in tournament["competitors"]:
                             if c["cid"] in unpaired:
                                 c["present"] = False
-                    pairingEngine = self.method[pairingSystem]
+                    pairingEngine = self.method[pairingsystem]
                     cpairing = pairingEngine(tournament, rnd, params)
                     chessfile.result["rules"] = cpairing.rules
                     result = self.compute_pairing(chessfile, cpairing, params)

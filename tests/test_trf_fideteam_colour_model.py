@@ -47,7 +47,7 @@ def engine(rnd, pairingsystem=None):
     """The pairing engine for one round, optionally forced onto another colour model."""
     tournament = read()
     if pairingsystem is not None:
-        tournament["pairingSystem"] = pairingsystem
+        tournament["regulations"]["pairingSystem"] = pairingsystem
     return pairing_fideteam(tournament, rnd, copy.deepcopy(PARAMS))
 
 
@@ -72,7 +72,7 @@ def check(argv):
 def test_record_192_selects_the_no_colour_preference_model():
     """Art. 1.7 - FIDE_TEAM_MP_GP names neither type A nor type B, so the tournament is
     paired with no colour preferences at all."""
-    assert read()["pairingSystem"] == ["fideteam", "nocolor", "mp+gp"]
+    assert read()["regulations"]["pairingSystem"] == ["fideteam", "nocolor", "mp+gp"]
 
     built = engine(6)
 
@@ -114,11 +114,10 @@ def test_the_method_option_reaches_the_engine(monkeypatch, method, usecolor, typ
     fixture is paired with the type A default of art. 1.7.
     """
     engines = built_engines(monkeypatch, ["-m", method])
-
     assert len(engines) == 7                    # one per round of the fixture
     assert all(built.usecolor is usecolor for built in engines)
     assert all(built.typeb is typeb for built in engines)
-    assert all(built.tournament["pairingSystem"] == method.split("-") for built in engines)
+    assert all(built.tournament["regulations"]["pairingSystem"] == method.split("-") for built in engines)
 
 
 def test_the_declared_pairing_is_the_one_the_no_preference_model_prescribes():
@@ -258,7 +257,7 @@ def test_record_192_colour_model_table(code, pairingsystem, primary, secondary):
     substring of "_GP_MP", so the order those four tests are written in matters.
     """
     tournament = resolve_192(code)
-    assert tournament["pairingSystem"] == pairingsystem, code
+    assert tournament["regulations"]["pairingSystem"] == pairingsystem, code
     assert tournament["scoreSystem"].get("primary") == primary, code
     assert tournament["scoreSystem"].get("secondary") == secondary, code
 
@@ -284,8 +283,8 @@ def engine_for(code):
     """
     tournament = read()
     resolved = resolve_192(code)
-    tournament["pairingSystem"] = resolved["pairingSystem"]
-    tournament["tournamentInfo"]["typeOfTournament"] = resolved["tournamentInfo"]["typeOfTournament"]
+    tournament["regulations"]["pairingSystem"] = resolved["regulations"]["pairingSystem"]
+    # tournament["regulations"]["typeOfTournament"] = resolved["regulations"]["typeOfTournament"] -- dont use typeOfTournament
     for key in ["primary", "secondary", "secondaryUsed"]:
         tournament["scoreSystem"].pop(key, None)
         if key in resolved["scoreSystem"]:

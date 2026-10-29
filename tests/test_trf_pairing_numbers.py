@@ -135,7 +135,7 @@ def test_240_names_a_team_in_a_team_tournament():
 def test_record_192_selects_the_declared_team_colour_model(code, model):
     tournament = parse(teams(["192 " + code])).get_tournament(1)
 
-    assert model in tournament["pairingSystem"]
+    assert model in tournament["regulations"]["pairingSystem"]
 
 
 def test_240_in_a_team_tournament_does_not_accept_a_player_number():
@@ -331,9 +331,10 @@ def test_a_team_tournament_without_record_310_is_refused_by_name():
         chessfile.parse_file("\n".join(lines), 0)
 
     message = str(excinfo.value)
+    print(message)
     assert "310" in message                  # the record that is missing
     assert "mandatory" in message
-    assert "FIDE_TEAM_MP_GP" in message      # the declaration that made it mandatory
+    assert "fideteam-nocolor-mp+gp" in message      # the declaration that made it mandatory
     assert chessfile.get_status() == 401
 
 

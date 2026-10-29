@@ -166,7 +166,7 @@ class tiebreak:
                 params["is_rr"] = False
 
         self.isteam = self.isteam = tournament["teamTournament"] if "teamTournament" in tournament else False
-        self.teamsize = tournament["teamSize"] if "teamSize" in tournament else 1
+        self.teamsize = self.chj.get_regulation(tournament, "teamSize", default=1)
         chessevent.update_tournament_random(tournament, self.isteam)
         self.rounds = max(tournament.get("numRounds", 0), tournament.get("currentRound", 0))
         self.currentround = currentround if currentround >= 0 else self.rounds
@@ -232,7 +232,7 @@ class tiebreak:
         it) and for anything that is not an ISO date, because a date the engine cannot
         read is one it must not guess at.
         """
-        startdate = tm.get("tournamentInfo", {}).get("startDate", None)
+        startdate = tm.get("regulations", {}).get("startDate", None)
         if not isinstance(startdate, str):
             return None
         try:
@@ -336,20 +336,17 @@ class tiebreak:
 
     def compute_tiebreaks(self, tournament, params):
         # run tiebreak
-        tm = tournament
-        self.find_tmversion(tm)
+        self.find_tmversion(tournament)
         tblist = params["tiebreak"]
-        if len(tblist) == 0 and "rankOrder" in tm:
-            tblist = tm["rankOrder"]
+        if len(tblist) == 0 and (tblist := self.chj.get_regulation(tournament, "rankOrder")) is not None:
             params["tiebreak"] = tblist
         for pos in range(0, len(tblist)):
             mytb = self.parse_tiebreak(pos + 1, tblist[pos])
             self.compute_single_tiebreak(mytb)
-        
-        tm["rankOrder"] = self.tiebreaks
+        self.chj.put_regulation(tournament, "rankOrder", tblist)
         correct = True
         competitors = []
-        for cmp in tm["competitors"]:
+        for cmp in tournament["competitors"]:
             startno = cmp["cid"]
             rank = cmp["rank"] = self.cmps[startno]["rank"]
             tbs = cmp["tiebreakScore"] = self.cmps[startno]["tiebreakScore"]
@@ -452,7 +449,8 @@ class tiebreak:
         if isinstance(points, Decimal):
             return points
         if len(points) == 2 and points[1] == "*":
-            return self.solve_score(tournament, score, "game", points[0]) * tournament["teamSize"]
+            teamsize = self.chj.get_regulation(tournament, "teamSize", default=1)
+            return self.solve_score(tournament, score, "game", points[0]) * teamsize
         return self.solve_score(tournament, score, scorename, points)
 
     def prepare_result(self, cmps, rst, scoresystem):

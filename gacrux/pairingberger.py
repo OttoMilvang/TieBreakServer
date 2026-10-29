@@ -45,9 +45,10 @@ class pairing_berger(pairing):
         self.rules = self.BERGER_RULES[0]
         competitors = self.numcompetitors
         self.cycle = competitors + competitors % 2 -1
-        self.fide = "fide" in tournament.get("pairingSystem", [])
-        self.gacrux = "gacrux" in tournament.get("pairingSystem", [])
-        self.reverse = "reverse" in tournament.get("pairingSystem", [])
+        pairingsystems = self.chessfile.get_regulation(tournament, "pairingSystem", default=[])
+        self.fide = "fide" in pairingsystems
+        self.gacrux = "gacrux" in pairingsystems
+        self.reverse = "reverse" in pairingsystems
 
         self.maxmeets = tournament.get("maxMeets", 1)
         ## print("Max meets = ", self.maxmeets, ", numcompetitors = ", self.numcompetitors, ", cycle = ", self.cycle)

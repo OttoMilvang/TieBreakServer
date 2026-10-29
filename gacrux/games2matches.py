@@ -27,7 +27,7 @@ class games2matches():
         self.cplayer = {0: {}}
         self.cgames = {}
         self.matchid = options.get("current_id", 0)
-        self.numboards = tournament["teamSize"]
+        self.numboards = parent.get_regulation(tournament, "teamSize")
         self.games = sorted(tournament["gameList"][:], key=lambda g: (g["round"]))
         self.matches = {}
         self.byes = {}
@@ -147,14 +147,11 @@ class games2matches():
     def find_teamsize(self):
         tournament = self.tournament
         matches = self.matches
-        teamsize = tournament["teamSize"]
+        teamsize = self.parent.get_regulation(tournament, "teamSize", default=0)
         if teamsize == 0:
             for key, tmatch in matches.items():
                 teamsize = max(teamsize, len(tmatch["games"]))
-            tournament["teamSize"] = teamsize
-        seq = tournament["teamSequence"] if "teamSequence" in tournament else "".join(["WB"] * ((teamsize + 1) // 2))[0:teamsize]
-        # bseq =''.join([tother[elem] for elem in list(seq)])
-        tournament["teamSize"] = teamsize
+            self.parent.put_regulation(tournament, "teamSize", teamsize)
  
 
     # Add byes to the byes list
@@ -223,7 +220,6 @@ class games2matches():
     def merge_byes_into_matches(self):
         matches = self.matches 
         byes = self.byes
-        teamsize = self.tournament["teamSize"]
         for key, match in matches.items():
             (rnd, p1, p2) = key.split("-")
             bye1 = rnd + "-" + p1 + "-" + "0"
@@ -310,7 +306,7 @@ class games2matches():
 
     def sort_ooo(self):
         tmatches = self.tmatches 
-        teamsize = self.tournament["teamSize"]
+        teamsize = self.parent.get_regulation(self.tournament, "teamSize")
         cgames = self.cgames
         for ooo in self.ooolist:
             rnd = ooo["round"]
@@ -364,8 +360,8 @@ class games2matches():
         cgames = self.cgames
         cteam = self.cteam
         cplayer = self.cplayer
-        teamsize = self.tournament["teamSize"]
-        seq = self.tournament.get("teamSequence", "WB")
+        teamsize = self.parent.get_regulation(self.tournament, "teamSize")
+        seq = self.parent.get_regulation(self.tournament, "teamSequence", default="WB")
         for key, tmatch in matches.items():
             (rnd, teama, teamb) = key.split("-")
             if (("black" not in tmatch) or tmatch["black"] is not None) and int(teamb) != 0:
@@ -443,8 +439,7 @@ class games2matches():
         matches = self.matches 
         cgames = self.cgames
         cteam = self.cteam
-        teamsize = self.tournament["teamSize"]
-        seq = self.tournament.get("teamSequence", "WB")
+        teamsize = self.parent.get_regulation(self.tournament, "teamSize")
         scores = self.scores
 
         for key, tmatch in matches.items():

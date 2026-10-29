@@ -26,36 +26,36 @@ from gacrux import helpers
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    "text, expected, addtime",
     [
         # Already normalised: passed through untouched.
-        ("2026-03-01", "2026-03-01"),
-        ("2026-03-01 10:00", "2026-03-01 10:00"),
+        ("2026-03-01", "2026-03-01", False),
+        ("2026-03-01 10:00", "2026-03-01T10:00:00", True),
         # Dotted with a four-figure year first: separators swapped, nothing else.
-        ("2026.03.01", "2026-03-01"),
+        ("2026.03.01", "2026-03-01", False),
         # Dotted, day first - the ordinary continental form.
-        ("01.03.2026", "2026-03-01"),
-        ("31.12.2025", "2025-12-31"),
+        ("01.03.2026", "2026-03-01", False),
+        ("31.12.2025", "2025-12-31", False),
         # Slashed. The century is supplied and the fields are NOT reordered, so
         # the first field is the year: 26/03/01 is the first of March 2026.
-        ("26/03/01", "2026-03-01"),
-        ("2026/03/01", "2026-03-01"),
+        ("26/03/01", "2026-03-01", False),
+        ("2026/03/01", "2026-03-01", False),
     ],
 )
-def test_parse_date_normalises_the_accepted_forms(text, expected):
-    assert helpers.parse_date(text) == expected
+def test_parse_date_normalises_the_accepted_forms(text, expected, addtime):
+    assert helpers.parse_date(text, addtime) == expected
 
 
 @pytest.mark.parametrize(
-    "text, expected",
+    "text, expected, addtime",
     [
-        ("2026-03-01 10:00", "2026-03-01 10:00"),
-        ("2026.03.01 10:00", "2026-03-01 10:00"),
-        ("01.03.2026 10:00", "2026-03-01 10:00"),
-        ("26/03/01 10:00", "2026-03-01 10:00"),
+        ("2026-03-01 10:00", "2026-03-01T10:00:00", True),
+        ("2026.03.01 10:00", "2026-03-01T10:00:00", True),
+        ("01.03.2026 10:00", "2026-03-01T10:00:00", True),
+        ("26/03/01 10:00", "2026-03-01T10:00:00", True),
     ],
 )
-def test_parse_date_keeps_the_time_of_day(text, expected):
+def test_parse_date_keeps_the_time_of_day(text, expected, addtime):
     """A time given with the date survives, whichever form the date is in.
 
     Three of the four forms already kept it. The day-first dotted form did not:
@@ -65,7 +65,7 @@ def test_parse_date_keeps_the_time_of_day(text, expected):
     startTime and the enrolment deadline through here, so that silently turned
     a deadline into midnight.
     """
-    assert helpers.parse_date(text) == expected
+    assert helpers.parse_date(text, addtime) == expected, f"{text} => {helpers.parse_date(text, addtime)}"
 
 
 def test_a_slashed_two_figure_year_is_read_as_the_year_and_not_as_the_day():

@@ -83,7 +83,7 @@ def read(lines):
 
 def test_a_forfeited_board_still_counts_towards_the_board_count():
     tournament = read(three_board_event(forfeited_board=2))
-    assert tournament["teamSize"] == 3
+    assert tournament["regulations"]["teamSize"] == 3
 
 
 def test_every_board_of_the_match_is_numbered():
@@ -110,4 +110,4 @@ def test_a_fully_played_round_was_never_affected():
                                  [(4 + board, "w", "=")]))
         lines.append(player_line(4 + board, "Two%d, Player" % board, 2300, "0.5",
                                  [(1 + board, "b", "=")]))
-    assert read(lines)["teamSize"] == 3
+    assert read(lines)["regulations"]["teamSize"] == 3

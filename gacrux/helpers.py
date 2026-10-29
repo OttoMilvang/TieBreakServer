@@ -7,8 +7,8 @@ import collections.abc
 import decimal
 import json
 import sys
-import decimal
-
+from decimal import Decimal
+import dateutil.parser as dateparser
 
 class DecimalEncoder(json.JSONEncoder):
     def default(self, o):
@@ -46,27 +46,27 @@ def deep_update(d, u):
             d[k] = v
     return d
 
-#  Parse
 
+#   Parse date
+#   A very odd routine since default format for round days are YY/MM/DD which is completly out of all standards
+#   Try to read it and store it in ISO 8601 format
 
-def parse_date(date):
-    datetime = date.split(" ", 1)
-    dateparts = datetime[0].split(".")
-    if len(dateparts) == 3:
-        if len(dateparts[0]) == 4:
-            return date.replace(".", "-")
-        # datetime, not dateparts: the time is the second half of the split on " ",
-        # and dateparts is already known to hold three fields here, so asking it for
-        # two could never be true and the time was dropped.
-        if len(datetime) == 2:
-            return dateparts[2] + "-" + dateparts[1] + "-" + dateparts[0] + " " + datetime[1]
-        return dateparts[2] + "-" + dateparts[1] + "-" + dateparts[0]
-    dateparts = datetime[0].split("/")
-    if len(dateparts) == 3:
-        if len(dateparts[0]) == 4:
-            return date.replace("/", "-")
-        return "20" + date.replace("/", "-")
-    return date
+def parse_date(date, addtime=False):
+    if len(date) == 8 and date[2] == "/" and date[5] == "/":
+        datetime = "20" + date[0:2] + "-" + date[3:5] + "-" + date[6:8]    
+    else:
+        try:
+            datetime = dateparser.parse(date).isoformat()
+            if len(date) >= 10 and date[0:2].isnumeric() and date[3:5].isnumeric() and date[6:10].isnumeric():
+                datetime = date[6:10] + "-" + date[3:5] + "-" + date[0:2] + datetime[10:]
+            elif len(date) >= 8 and date[0:2].isnumeric() and date[3:5].isnumeric() and date[6:8].isnumeric() and date[2] == "/" and date[5] == "/":
+                # Special test on FIDES wiered format YY/MM/DD
+                datetime = "20" + date[0:2] + "-" + date[3:5] + "-" + date[6:8] + datetime[10:]
+        except:
+            return date
+    if addtime:
+        return datetime
+    return datetime[0:10]
 
 
 def parse_minutes(time):
@@ -89,6 +89,13 @@ def parse_int(txt):
         return 0
     return int(txt)
 
+def parse_int_or_str(txt):
+    txt = txt.strip()
+    if len(txt) == 0:
+        return 0
+    if txt.isnumeric():
+        return int(txt)
+    return txt
 
 def parse_float(txt):
     txt = txt.strip()
@@ -342,17 +349,34 @@ def query_yes_no(question, default="yes"):
 #
 
 
+def replace_str_with_decimal(parent, key, obj, isPoints):
+    isPoints = isPoints or key in ["gamePoints", "matchPoints", "teamPoints", "points", "scoreSystem"]
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            replace_str_with_decimal(obj, k, v, isPoints)
+    elif isinstance(obj, list):
+        for v in obj:
+            replace_str_with_decimal(obj, "key", v, isPoints)
+    elif isPoints and isinstance(obj, str):
+        try:
+            parent[key] = Decimal(obj)
+        except:
+            pass
+    return
 
-def xxjson_input(file, json, obj):
+
+def json_input(file, json, obj):
     if isinstance(file, str):
         f = sys.stdin if file == "-" else open(file, "r")
     else:
         f = file
-    jsonout = json.dumps(obj, indent=2, cls=DecimalEncoder) # default=decimal_serializer)
-    f.write(jsonout)
-    f.write(jsonout.replace('"_jpre_', "").replace('_jpost_"', "") + "\n")
+    lines = f.read()
     if isinstance(file, str) and file != "-":
-        f.close()
+        f.close
+    chessjson = json.loads(lines)
+    return replace_str_with_decimal(None, "key", chessjson, False)
+
+
 
 
 def json_output(file, obj):

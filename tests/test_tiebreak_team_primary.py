@@ -19,7 +19,6 @@ def team_tournament(primary):
     }
     return {
         "teamTournament": True,
-        "teamSize": 2,
         "tournamentType": "SWISS",
         "numRounds": 0,
         "competitors": [],
@@ -27,6 +26,9 @@ def team_tournament(primary):
         "matchList": [],
         "scoreSystem": {"game": game, "match": match, "primary": primary},
         "accelerated": {"firstRound": 0, "lastRound": 0, "values": []},
+        "regulations": {
+            "teamSize": 2,    
+        }
     }
 
 

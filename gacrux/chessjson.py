@@ -23,7 +23,7 @@ class chessjson:
             "status": {"code": 0, "error": []},
             "event": {
                 "name": "",
-                "eventInfo": {},
+                "regulations": {},
                 "ratingLists": [],
                 "profiles": [],
                 "teams": [],
@@ -118,17 +118,23 @@ class chessjson:
             {
                 "tournamentNo": 1,
                 "tournamentType": "Tournament",
+                "regulations": {
+                    "fullName": "",
+                    "site": "",
+                    "federation": "",
+                    "scoreSystem": self.default_score.copy(),
+                    "teamSize": 0,
+                    "rankOrder": ["PTS"],
+                    "timeControl": {"description": "", "encoded": ""},
+                 },
                 "ratingList": "TRF",
                 "numRounds": numRounds,
                 "currentRound": 0,
                 "teamTournament": team,
                 "rankOrder": ["PTS"],
                 "competitors": [],
-                "teamSize": 0,
-                "scoreSystem": self.default_score.copy(),
                 "gameList": [],
                 "matchList": [],
-                "timeControl": {"description": "", "encoded": ""},
             }
         )
         return self.get_tournament(tournamentno)
@@ -439,10 +445,32 @@ class chessjson:
     def update_chessjson_format(self, tournament, isteam):
         pass
 
+    def get_regulation(self, tournament, key, rnd=0, default=None):
+        if rnd > 0 and "rounds" in tournament["regulations"]:
+            reg = [r for r in tournament["regulations"]["rounds"] if r.get("roundNo", 0) == rnd]
+            if len(reg) > 0 and key in reg:
+                return reg[key]
+        if key in tournament["regulations"]:
+            return tournament["regulations"][key]
+        if rnd == -1:
+            return self.chessjson["event"]["regulations"].get(key, default)
+        return(default)
+
+    def put_regulation(self, tournament, key, value, rnd=0):
+        if rnd > 0 and "rounds" in tournament:
+            reg = [r for r in tournament["rounds"] if r.get("roundNo", 0) == rnd]
+            if len(reg) == 0:
+                reg = tournament["rounds"][rnd] = {}   
+            reg[key] = value
+        elif rnd == 0:
+            tournament["regulations"][key] = value
+        else:
+            self.chessjson["event"]["regulations"][key] = value
+
+
     def get_topcolor(self, tournament, defcolor):
-        if "topColor" in tournament:
-            # print("Topcolor if", tournament["topColor"].lower())
-            return tournament["topColor"].lower()
+        if (topcolor := self.get_regulation(tournament, "topColor")) is not None:
+            return topcolor
         mlist = tournament["matchList"]
         glist = tournament["gameList"]
         clist = mlist if "matchList" in tournament and len(mlist) > 0 else glist

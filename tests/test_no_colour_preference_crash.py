@@ -54,7 +54,7 @@ class TestTheCrashingPositionPairs:
 
     def test_round_three_can_be_paired(self):
         tournament = read(FIXTURE)
-        tournament["topColor"] = "w"
+        tournament["regulations"]["topColor"] = "w"
         params = {"experimental": [], "verbose": 0, "rank": False, "top_color": "w"}
         engine = pairing_dutch(tournament, 3, params)
 

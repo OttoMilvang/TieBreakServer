@@ -307,7 +307,6 @@ class pairing_dutch(pairing):
 
     def get_category(self, scorelevel, nodes, edges):
         testlevel = -1
-        # breakpoint()
         if not self.optimize:
             return 0
         if scorelevel < self.pablevel:
@@ -331,22 +330,30 @@ class pairing_dutch(pairing):
         shamilton = hamilton[scorelevel]
         if scorelevel == 1:
             return 1 if shamilton["rem_hamilton"] > 0 else 0
+
+        # The nodes not paired so far, and their edges
         top_nodes = bot_nodes = nodes
         top_edges = bot_edges = edges
         for level in range(scorelevel, 0, -1):
             # if level == 1 or level <= self.pablevel: return 0
-            (top_nodes, top_edges) = self.select_nodes_and_edges(nodes, edges, level, self.levels)
+            #
+            # shamilton - hamilton parameters for scorelevel
+            # lhamilton - hamilton parameters for level
+            # rhamilton - hamilton parameters for level-1
+            #
             lhamilton = hamilton[level]
-            (shamilton["this_pairs"], shamilton["this_rest"], shamilton["this_hamilton"]) = self.is_complete(
-                top_nodes, top_edges
-            )
             rhamilton = hamilton[level - 1]
+            #
+            # find nodes on this level + downfloaters, and find if this is pairable
+            (top_nodes, top_edges) = self.select_nodes_and_edges(nodes, edges, level, self.levels)
+            (shamilton["this_pairs"], shamilton["this_rest"], shamilton["this_hamilton"]) = self.is_complete(top_nodes, top_edges)
             if level == scorelevel and shamilton["this_rest"] == 0:
                 if rhamilton.get("rem_hamilton", -1) <= 0:
+                    # There are no downfloaters, See it the remaining nodes are pairable
                     (bot_nodes, bot_edges) = self.select_nodes_and_edges(bot_nodes, bot_edges, 0, level - 1)
                     (shamilton["mod_pairs"], shamilton["mod_unpaired"], _) = self.is_complete(bot_nodes, bot_edges)
                     if shamilton["mod_unpaired"] > 0:
-                        return 0  # Remaining can not be paired
+                        return 0  # Remaining can not be paired, no way to 
                 if rhamilton.get("rem_hamilton", -1) > 0:
                     if len(top_nodes) % 2:
                         raise GacruxInvariantError(
@@ -359,13 +366,14 @@ class pairing_dutch(pairing):
             tmeet = (
                 shamilton.get("this_hamilton", -1) > 0
                 and lhamilton.get("cur_hamilton", -1) > 0
-                and lhamilton.get("cross_hamilton", -1) >= 0
+                and (lhamilton.get("cross_hamilton", -1) >= 0 or (level == 1 and self.pablevel == 0))
                 and lhamilton.get("rem_hamilton", -1) > 0
             )
             if scorelevel == testlevel:
                 print(
                     "Tmeet",
                     level,
+                    self.pablevel,
                     tmeet,
                     shamilton.get("this_hamilton", -1),
                     lhamilton.get("cur_hamilton", -1),

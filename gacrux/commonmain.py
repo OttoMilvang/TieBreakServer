@@ -323,10 +323,10 @@ class commonmain:
             tournament = self.chessfile.get_tournament(self.tournamentno)
             methodlist = params["methodlist"] = [item for sublist in [ s.lower().split("-") for s in params.get("method", [""])] for item in sublist]
             if len(methodlist) > 0:
-                tournament["pairingSystem"] = methodlist
-            if "pairingSystem" not in tournament:
-                tournament["pairingSystem"] = ["fideteam"] if tournament.get("teamTournament") else ["dutch"]
-            methodlist = tournament["pairingSystem"]
+                self.chessfile.put_regulation(tournament, "pairingSystem", methodlist)
+            if self.chessfile.get_regulation(tournament, "pairingSystem") is None:
+                self.chessfile.put_regulation(tournament, "pairingSystem", ["fideteam"] if tournament.get("teamTournament") else ["dutch"])
+            methodlist = self.chessfile.get_regulation(tournament, "pairingSystem")
 
             primary = [arg for arg in methodlist if arg in ["mp", "gp", "match", "game"]]
             if len(primary) > 0:
