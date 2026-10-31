@@ -424,12 +424,13 @@ class pairingchecker(commonmain):
 
             # update game scores
             competitors = {comp["cid"]: comp for comp in tournament["competitors"]}
+            scoresystem = self.chessfile.get_regulation(tournament, "scoreSystem", default={})        
             for game in [game for game in tournament["gameList"] if game["round"] == result["round"]]:
                 for color in ["white", "black"]:
                     if game[color] is not None and game[color]["cid"] > 0:
-                        gamepoints = tournament["scoreSystem"]["game"][game[color]["result"]]
-                        while isinstance(gamepoints, str) and gamepoints in tournament["scoreSystem"]["game"]:
-                            gamepoints = tournament["scoreSystem"]["game"][gamepoints]
+                        gamepoints = scoresystem["game"][game[color]["result"]]
+                        while isinstance(gamepoints, str) and gamepoints in scoresystem["game"]:
+                            gamepoints = scoresystem["game"][gamepoints]
                         competitors[game[color]["cid"]]["gamePoints"] += gamepoints
 
         data = trf.output_file(self.chessfile.chessjson["event"], tournamentno, verbose)

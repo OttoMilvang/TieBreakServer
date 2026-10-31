@@ -330,7 +330,7 @@ class commonmain:
 
             primary = [arg for arg in methodlist if arg in ["mp", "gp", "match", "game"]]
             if len(primary) > 0:
-                tournament["scoreSystem"]["primary"] = primary[0]
+                self.chessfile.get_regulation(tournament, "scoreSystem", default={})["primary"] = primary[0]
 
             tournament["maxMeets"] = max(1, int(self.params.get("maxmeets", "1")), tournament.get("maxMeets", 1))
             if "double" in methodlist:

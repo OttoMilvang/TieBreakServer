@@ -84,6 +84,7 @@ class tournamentgenerator(commonmain):
                 #"fideteam": pairing_fideteam
         }
         self.statistics = drawresult(None)
+        self.chj = chessjson()
 
  
 
@@ -145,16 +146,17 @@ class tournamentgenerator(commonmain):
                 
     def gen_tournament(self, fileno):
         params = self.params
-        ch = chessjson()
+        chj = chessjson()
         today =  datetime.datetime.today().strftime('%Y-%m-%d')
         rounds = max(self.params["number_of_rounds"], self.params["current_round"])
         players = int(self.params["players"])
         team_members = int(self.params["members"])
-        tournament = ch.add_tournament(1, False, rounds)
+        tournament = self.chj.add_tournament(1, False, rounds)
+        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
         if "game_score" in params and params["game_score"] is not None:
-            tournament["scoreSystem"]["game"].update(params["game_score"])
+            scoresystem["game"].update(params["game_score"])
         if "match_score" in params and params["match_score"] is not None:
-            tournament["scoreSystem"]["match"].update(params["match_score"])   
+            scoresystem["match"].update(params["match_score"])   
         rating = params["rating"]
         if players < 65:
             rtop = 2200
@@ -190,24 +192,24 @@ class tournamentgenerator(commonmain):
         self.statistics.set_sigma(sigma) 
         self.statistics.set_team(team_members)
         exp = " ".join(self.params["experimental"])
-        ch.get_event()["regulations"] = {
+        self.chj.get_event()["regulations"] = {
             "fullName": "tournamentgenerator ver." + version.version()["version"] + " " + exp,
             "site": f"rating={rtop}, step={rstep:4.1f}, sigma={sigma:4.1f}, zpb={zpb:4.2f}, hpb={hpb:4.2f}, forfeited={forfeited:4.2f}" ,
             "federation": "FID",
             "startDate": today,
             "endDate": today,
             "arbiters": {
-                "chiefArbiter": ch.create_profile(1000, "ver 3.13", "Python", "u", "FID"),   
+                "chiefArbiter": self.chj.create_profile(1000, "ver 3.13", "Python", "u", "FID"),   
             }
         
         }
-        ch.put_regulation(tournament, "topColor", "w" if fileno%2 == 0 else "b")
-        ch.put_regulation(tournament, "pairingSystem", methodlist)
+        self.chj.put_regulation(tournament, "topColor", "w" if fileno%2 == 0 else "b")
+        self.chj.put_regulation(tournament, "pairingSystem", methodlist)
         tournament["accelerated"]= {"name" : params["acceleration"], "values": [] }
 
         for player in range(1, players + 1):
             rating = int(rtop - rstep*player)
-            profile = ch.create_profile(rating, f"Player {player:4}", "", "u", "FID") 
+            profile = self.chj.create_profile(rating, f"Player {player:4}", "", "u", "FID") 
             tournament["competitors"].append({
                 "cid": player,
                 "profileId": profile,
@@ -223,7 +225,7 @@ class tournamentgenerator(commonmain):
  
         self.run_tournament(ch, tournament, rounds, is_rr)
 
-        return ch.get_event()
+        return self.chj.get_event()
 
    
     def run_tournament(self, ch, tournament, rounds, is_rr):
@@ -244,6 +246,7 @@ class tournamentgenerator(commonmain):
     def do_pairing(self, ch, tournament, rnd):
         tr = {"Z": "Z", "H": "D", "+": "W", "-": "Z" }
         rounds = int(self.params["number_of_rounds"])
+        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
         maxmeets = int(self.params["maxmeets"])
         params = self.params
         methodlist = params["methodlist"] = [item for sublist in [ s.split("-") for s in params.get("method", [""])] for item in sublist]
@@ -273,9 +276,9 @@ class tournamentgenerator(commonmain):
                     "played": False,
                     "rated": False,
                     }
-                ch.append_result(tournament["gameList"], game)
+                self.chj.append_result(tournament["gameList"], game)
                 if has_bye == "H":
-                    competitor["gamePoints"] += tournament["scoreSystem"]["game"]["D"]
+                    competitor["gamePoints"] += scoresystem["game"]["D"]
         if tournament["accelerated"]["name"] and rnd == 1:
             present = [competitor["cid"] for competitor in tournament["competitors"] if competitor["present"]]
             q = ((len(present)+3) // 4) * 2 # From handbook
@@ -305,12 +308,12 @@ class tournamentgenerator(commonmain):
                     played = res == "W" or res == "D" or res == "B"
                     wResult ={"W": "W", "D":"D", "B": "L", "+": "W", "-": "Z"}[res]
                     bResult ={"W": "L", "D":"D", "B": "W", "+": "Z", "-": "W"}[res]
-                    b["gamePoints"] += tournament["scoreSystem"]["game"][bResult]
+                    b["gamePoints"] += scoresystem["game"][bResult]
                 else:
-                    wResult = tournament["scoreSystem"]["game"]["P"]
+                    wResult = scoresystem["game"]["P"]
                     bResult = None
                     played = True
-                w["gamePoints"] += tournament["scoreSystem"]["game"][wResult]
+                w["gamePoints"] += scoresystem["game"][wResult]
                 game = {
                     "id": 0,
                     "round": rnd,
@@ -319,7 +322,7 @@ class tournamentgenerator(commonmain):
                     "played": played,
                     "rated": played,
                     }
-                ch.append_result(tournament["gameList"], game)
+                self.chj.append_result(tournament["gameList"], game)
  
     def fakerank(self, tm, trans, pairing):
         for competitor in tm["competitors"]:

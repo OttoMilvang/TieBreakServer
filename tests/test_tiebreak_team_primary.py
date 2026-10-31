@@ -19,16 +19,16 @@ def team_tournament(primary):
     }
     return {
         "teamTournament": True,
-        "tournamentType": "SWISS",
         "numRounds": 0,
         "competitors": [],
         "gameList": [],
         "matchList": [],
-        "scoreSystem": {"game": game, "match": match, "primary": primary},
         "accelerated": {"firstRound": 0, "lastRound": 0, "values": []},
-        "regulations": {
+        "regulations": [{
+            "tournamentType": "SWISS",
+            "scoreSystem": {"game": game, "match": match, "primary": primary},
             "teamSize": 2,    
-        }
+        }]
     }
 
 
@@ -39,5 +39,4 @@ def team_tournament(primary):
 def test_pts_uses_the_declared_team_primary_score(primary, expected):
     params = {"tiebreak": [], "check": False, "unrated": None}
     calculator = tiebreak.tiebreak(team_tournament(primary), -1, params)
-
     assert calculator.parse_tiebreak(1, "PTS")["pointtype"] == expected

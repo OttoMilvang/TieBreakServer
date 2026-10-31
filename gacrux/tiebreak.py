@@ -172,8 +172,9 @@ class tiebreak:
         self.currentround = currentround if currentround >= 0 else self.rounds
         self.maxboard = 0
         self.lastplayedround = 0
+        self.scoresystem = scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
         self.primaryscore = None  # use default
-        declared_primary = tournament["scoreSystem"].get("primary") if self.isteam else None
+        declared_primary = self.scoresystem.get("primary") if self.isteam else None
         if declared_primary is not None:
             self.set_primaryscore(declared_primary)
         self.accelerated = tournament["accelerated"] if "accelerated" in tournament else None
@@ -185,9 +186,8 @@ class tiebreak:
                        "A": "Z", "U": "Z", "F": "Z", "H": "Z", "P": "Z"}
 
         if self.isteam:
-            self.scoresystem = tournament["scoreSystem"]
-            self.matchscore = tournament["scoreSystem"]["match"]
-            self.gamescore = tournament["scoreSystem"]["game"]
+            self.matchscore = scoresystem["match"]
+            self.gamescore = scoresystem["game"]
             [self.cplayers, self.cteam] = chessevent.build_tournament_teamcompetitors(tournament)
             self.allgames = chessevent.build_all_games(tournament, self.cteam, False)
             self.cgames = chessevent.build_games_from_id(tournament)
@@ -195,8 +195,8 @@ class tiebreak:
             self.compute_score(self.teams, "match", "mpoints", self.matchscore, self.currentround)
             self.compute_score(self.teams, "game", "gpoints", self.gamescore, self.currentround)
         else:
-            self.matchscore = tournament["scoreSystem"]["game"]
-            self.gamescore = tournament["scoreSystem"]["game"]
+            self.matchscore = scoresystem["game"]
+            self.gamescore = scoresystem["game"]
             self.players = self.prepare_competitors(tournament, "game")
             self.compute_score(self.players, "game", "points", self.gamescore, self.currentround)
         self.cmps = self.teams if self.isteam else self.players
@@ -204,7 +204,7 @@ class tiebreak:
         self.rankorder = list(self.cmps.values())
 
         # find tournament type
-        tt = tournament["tournamentType"].upper()
+        tt = tournament.get("tournamentType", "").upper()
         self.rr = params["is_rr"] if params is not None and "is_rr" in params else False
         if self.rr is None:
             if tt.find("SWISS") >= 0:
@@ -232,7 +232,7 @@ class tiebreak:
         it) and for anything that is not an ISO date, because a date the engine cannot
         read is one it must not guess at.
         """
-        startdate = tm.get("regulations", {}).get("startDate", None)
+        startdate = self.chj.get_regulation(tm, "startDate")
         if not isinstance(startdate, str):
             return None
         try:

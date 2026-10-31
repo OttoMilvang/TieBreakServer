@@ -132,7 +132,7 @@ def test_the_unrecorded_side_scores_the_reverse_of_the_recorded_one(round2, poin
     assert round_two["black"]["result"] == letter
     assert "result" not in round_two["white"]
 
-    scoresystem = tournament["scoreSystem"]["game"]
+    scoresystem = tournament["regulations"][0]["scoreSystem"]["game"]
     assert chessfile.get_score(scoresystem, round_two, "white") == decimal.Decimal(whitescore)
 
 

@@ -84,14 +84,15 @@ class ratingsimulation:
         players = len(player_list)
         team_members = 1
         tournament = ch.add_tournament(1, False, rounds)
+        scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
         if "game_score" in params and params["game_score"] is not None:
-            tournament["scoreSystem"]["game"].update(params["game_score"])
+            scoresystem["game"].update(params["game_score"])
         if "match_score" in params and params["match_score"] is not None:
-            tournament["scoreSystem"]["match"].update(params["match_score"])   
+            scoresystem["match"].update(params["match_score"])   
         methodlist = params["methodlist"] = [item for sublist in [ s.lower().split("-") for s in params.get("method", ["dutch"])] for item in sublist]
         is_rr = "berger" in methodlist 
         exp = " ".join(params["experimental"])
-        ch.get_event()["eventInfo"] = {
+        ch.get_event()["regulations"] = {
             "fullName": "tournamentgenerator ver." + version.version()["version"] + " " + exp,
             "site": "" ,
             "federation": "FID",
@@ -102,9 +103,9 @@ class ratingsimulation:
             }
         
         }
-        tournament["topColor"] = "w" if fileno%2 == 0 else "b"
+        ch.put_regulation(tournament, "topColor", "w" if fileno%2 == 0 else "b")
+        ch.put_regulation(tournament, "pairingSystem", methodlist)
         tournament["accelerated"]= {"name" : params["acceleration"], "values": [] }
-        tournament["pairingSystem"] = methodlist
 
         for p, player in enumerate(player_list):
             pno = player["playerno"]

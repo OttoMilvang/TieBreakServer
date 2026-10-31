@@ -113,25 +113,31 @@ class chessjson:
         else:
             self.chessjson["status"]["error"].append(msg)
 
+    def get_default_score(self):
+        if "scores" in dir(self):
+            return self.scores.score
+        else:
+            return self.default_score.copy()
+
     def add_tournament(self, tournamentno, team, numRounds):
         self.chessjson["event"]["tournaments"].append(
             {
-                "tournamentNo": 1,
+                "tournamentNo": tournamentno,
                 "tournamentType": "Tournament",
-                "regulations": {
+                "regulations": [{
+                    "roundNo": 0,
                     "fullName": "",
                     "site": "",
                     "federation": "",
-                    "scoreSystem": self.default_score.copy(),
+                    "scoreSystem": self.get_default_score(),
                     "teamSize": 0,
                     "rankOrder": ["PTS"],
                     "timeControl": {"description": "", "encoded": ""},
-                 },
+                 }],
                 "ratingList": "TRF",
                 "numRounds": numRounds,
                 "currentRound": 0,
                 "teamTournament": team,
-                "rankOrder": ["PTS"],
                 "competitors": [],
                 "gameList": [],
                 "matchList": [],
@@ -349,16 +355,6 @@ class chessjson:
         # json.dump(cplayers, f, indent=2)
         return [cplayers, cteam]
 
-    # prepare_scoresystem
-    # return a dict where all values are float
-
-    def prepare_scoresystem(self, competition):
-        scoreSystem = {}
-        for key, value in competition["scoreSystem"].items():
-            scoreSystem[key] = value
-            if isinstance(value, str):
-                scoreSystem[key] = competition["scoreSystem"][value]
-        return scoreSystem
 
     # get_score
     # return a float value from result struct and color
@@ -446,12 +442,13 @@ class chessjson:
         pass
 
     def get_regulation(self, tournament, key, rnd=0, default=None):
+        # if not isinstance(rnd, int): breakpoint()
         if rnd > 0 and "rounds" in tournament["regulations"]:
-            reg = [r for r in tournament["regulations"]["rounds"] if r.get("roundNo", 0) == rnd]
+            reg = [r for r in tournament["regulations"][rnd] if r.get("roundNo", 0) == rnd]
             if len(reg) > 0 and key in reg:
                 return reg[key]
-        if key in tournament["regulations"]:
-            return tournament["regulations"][key]
+        if key in tournament["regulations"][0]:
+            return tournament["regulations"][0][key]
         if rnd == -1:
             return self.chessjson["event"]["regulations"].get(key, default)
         return(default)
@@ -462,8 +459,8 @@ class chessjson:
             if len(reg) == 0:
                 reg = tournament["rounds"][rnd] = {}   
             reg[key] = value
-        elif rnd == 0:
-            tournament["regulations"][key] = value
+        elif rnd >= 0:
+            tournament["regulations"][rnd][key] = value
         else:
             self.chessjson["event"]["regulations"][key] = value
 

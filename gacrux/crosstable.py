@@ -15,9 +15,11 @@ from enum import Enum
 from decimal import Decimal
 
 if __name__[:7] == "gacrux." or __package__ is not None and __package__ == "gacrux":
+    from gacrux.chessjson import chessjson
     from gacrux.tiebreak import tiebreak
     from gacrux.gacruxexeptions import GacruxInvariantError
 else:
+    from chessjson import chessjson
     from tiebreak import tiebreak
     from gacruxexeptions import GacruxInvariantError
 
@@ -65,6 +67,7 @@ class crosstable:
         self.checkonly = checkonly
         self.experimental = {
         }
+        self.chj = chessevent = chessjson()    
 
     def init_engine(self, tournament, rnd, maxmeets, topcolor, rank):
         self.rnd = rnd
@@ -93,8 +96,9 @@ class crosstable:
 
     def compute_tiebreak(self, tournament, rnd):
         tb = tiebreak(tournament, rnd - 1, None)
-        if tournament["teamTournament"] and "primary" in tournament["scoreSystem"]:
-            tb.set_primaryscore(tournament["scoreSystem"]["primary"])
+        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+        if tournament["teamTournament"] and "primary" in scoresystem:
+            tb.set_primaryscore(scoresystem["primary"])
         tblist = ["PTS", "ACC", "ACC/X", "RFP", "NUM", "RIP", "COD", "CSQ", self.floatrule(), "TOP", "PTS/X"]
         for pos in range(0, len(tblist)):
             mytb = tb.parse_tiebreak(pos + 1, tblist[pos])

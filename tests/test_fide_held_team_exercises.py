@@ -60,16 +60,16 @@ def held_team_tournament():
         "numRounds": 7,
         "currentRound": 7,
         "teamTournament": True,
-        "regulations": {
+        "regulations": [{
             "teamSize": 4,
             "rankOrder": ["PTS"],
-        },
-        "scoreSystem": {
-            "game": dict(GAME_SCORE),
-            "match": dict(MATCH_SCORE),
-            "primary": "match",
-            "secondary": "game",
-        },
+            "scoreSystem": {
+                "game": dict(GAME_SCORE),
+                "match": dict(MATCH_SCORE),
+                "primary": "match",
+                "secondary": "game",
+            },
+        }],
         "competitors": [],
         "gameList": [],
         "matchList": [],

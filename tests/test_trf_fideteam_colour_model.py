@@ -47,7 +47,7 @@ def engine(rnd, pairingsystem=None):
     """The pairing engine for one round, optionally forced onto another colour model."""
     tournament = read()
     if pairingsystem is not None:
-        tournament["regulations"]["pairingSystem"] = pairingsystem
+        tournament["regulations"][0]["pairingSystem"] = pairingsystem
     return pairing_fideteam(tournament, rnd, copy.deepcopy(PARAMS))
 
 
@@ -72,7 +72,7 @@ def check(argv):
 def test_record_192_selects_the_no_colour_preference_model():
     """Art. 1.7 - FIDE_TEAM_MP_GP names neither type A nor type B, so the tournament is
     paired with no colour preferences at all."""
-    assert read()["regulations"]["pairingSystem"] == ["fideteam", "nocolor", "mp+gp"]
+    assert read()["regulations"][0]["pairingSystem"] == ["fideteam", "nocolor", "mp+gp"]
 
     built = engine(6)
 
@@ -117,7 +117,7 @@ def test_the_method_option_reaches_the_engine(monkeypatch, method, usecolor, typ
     assert len(engines) == 7                    # one per round of the fixture
     assert all(built.usecolor is usecolor for built in engines)
     assert all(built.typeb is typeb for built in engines)
-    assert all(built.tournament["regulations"]["pairingSystem"] == method.split("-") for built in engines)
+    assert all(built.tournament["regulations"][0]["pairingSystem"] == method.split("-") for built in engines)
 
 
 def test_the_declared_pairing_is_the_one_the_no_preference_model_prescribes():
@@ -257,9 +257,9 @@ def test_record_192_colour_model_table(code, pairingsystem, primary, secondary):
     substring of "_GP_MP", so the order those four tests are written in matters.
     """
     tournament = resolve_192(code)
-    assert tournament["regulations"]["pairingSystem"] == pairingsystem, code
-    assert tournament["scoreSystem"].get("primary") == primary, code
-    assert tournament["scoreSystem"].get("secondary") == secondary, code
+    assert tournament["regulations"][0]["pairingSystem"] == pairingsystem, code
+    assert tournament["regulations"][0]["scoreSystem"].get("primary") == primary, code
+    assert tournament["regulations"][0]["scoreSystem"].get("secondary") == secondary, code
 
 
 def test_record_192_table_lists_every_team_code():
@@ -283,12 +283,12 @@ def engine_for(code):
     """
     tournament = read()
     resolved = resolve_192(code)
-    tournament["regulations"]["pairingSystem"] = resolved["regulations"]["pairingSystem"]
-    # tournament["regulations"]["typeOfTournament"] = resolved["regulations"]["typeOfTournament"] -- dont use typeOfTournament
+    tournament["regulations"][0]["pairingSystem"] = resolved["regulations"][0]["pairingSystem"]
+    # tournament["regulations"][0]["typeOfTournament"] = resolved["regulations"][0]["typeOfTournament"] -- dont use typeOfTournament
     for key in ["primary", "secondary", "secondaryUsed"]:
-        tournament["scoreSystem"].pop(key, None)
-        if key in resolved["scoreSystem"]:
-            tournament["scoreSystem"][key] = resolved["scoreSystem"][key]
+        tournament["regulations"][0]["scoreSystem"].pop(key, None)
+        if key in resolved["regulations"][0]["scoreSystem"]:
+            tournament["regulations"][0]["scoreSystem"][key] = resolved["regulations"][0]["scoreSystem"][key]
     return pairing_fideteam(tournament, 7, copy.deepcopy(PARAMS))
 
 

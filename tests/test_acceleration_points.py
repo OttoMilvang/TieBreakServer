@@ -12,10 +12,12 @@ def test_ts2json_acceleration_uses_points():
     reader = ts2json.ts2json()
     tournament = {
         "numRounds": 9,
+        "regulations": [{
         "scoreSystem": {
             "match": {"W": Decimal("3.0"), "D": Decimal("1.0")},
             "game": {"W": Decimal("1.0"), "D": Decimal("0.5")},
         },
+        }],
         "accelerated": {"name": "BAKU2016", "bakuGa": 20, "values": []},
     }
 

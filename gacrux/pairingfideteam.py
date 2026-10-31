@@ -92,7 +92,7 @@ def resolve_scoresystem(pairingsystem, scoresystem):
       * a record 192 code encodes both answers at once: FIDE_TEAM_TYPEA_MP_GP writes a
         secondary score into the score system, and FIDE_TEAM_TYPEA_MP writes none - which
         is the competition stating that the other score is not used. trf2json records
-        that second answer as scoreSystem["secondaryUsed"], separately from the scores
+        that second answer as scoreSystem["secondary"] is not None, separately from the scores
         themselves, because commonmain overwrites "primary" from the -m option and the
         score system alone can then no longer say which source named it. The recorded
         answer is honoured whenever the command line named at most one score.
@@ -163,8 +163,9 @@ class pairing_fideteam(pairing):
         self.rules = self.FIDETEAM_RULES[0]
         pairingsystem = params.get("methodList", [])
         if len(pairingsystem) == 0:
-            pairingsystem = tournament["regulations"].get("pairingSystem", [])
-        scoresystem = tournament.get("scoreSystem", {})
+            pairingsystem = self.chj.get_regulation(tournament, "pairingSystem", default=[])
+        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+
         self.numrounds = max(tournament["numRounds"], tournament["currentRound"])
 
         # art. 1.7 - type A colour preferences, unless the rules of the competition ask

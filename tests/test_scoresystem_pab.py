@@ -69,8 +69,7 @@ def test_pab_worth_half_a_point_in_a_three_one_zero_system():
     # value of no result at all. Reading the points back into a result is what cannot be
     # done here, and it used to raise "KeyError: Decimal('0.5')" from the score system.
     chessfile = parse(three_one_zero("0.5"))
-    scoresystem = chessfile.get_tournament(1)["scoreSystem"]["game"]
-
+    scoresystem = chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"]
     assert chessfile.get_status() == 0
     assert scoresystem["P"] == decimal.Decimal("0.5")
     # The score system resolves, and the player who sat out both rounds has the two byes
@@ -82,7 +81,7 @@ def test_pab_worth_a_win_is_still_held_as_a_win():
     # The bye is worth 3.0, which is what a win is worth, so it is a win: the value the
     # record states is read back into the result, as it always was.
     chessfile = parse(three_one_zero("3.0"))
-    scoresystem = chessfile.get_tournament(1)["scoreSystem"]["game"]
+    scoresystem = chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"]
 
     assert chessfile.get_status() == 0
     assert scoresystem["P"] == "W"

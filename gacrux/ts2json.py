@@ -17,18 +17,20 @@ if __name__[:7] == "gacrux." or __package__ is not None and __package__ == "gacr
     from gacrux import games2matches
     from gacrux import helpers
     from gacrux import scoresystem
+    from gacrux import version
 else:
     import chessjson
     import games2matches
     import helpers
     import scoresystem
+    import version
 
 
 class ts2json(chessjson.chessjson):
     def __init__(self):
         super().__init__()
         self.debug = False
-        self.version = "ts2json ver. 1.00"
+        self.version = "ts2json ver. " + version.__version__
         self.pcompetitors = {}  # pointer to player section competitors
         self.bcompetitors = {}  # pointer to team competitors via 1st board player
         self.tcompetitors = {}  # pointer to team section competitors
@@ -307,23 +309,7 @@ class ts2json(chessjson.chessjson):
     #
     def parse_ts_group(self, group, tournamentno):
         self.scores = scoresystem.scoresystem()
-        tournament = {
-            "tournamentNo": tournamentno,
-            "name": "",
-            "tournamentType": "Tournament",
-            "regulations": {
-                "rankOrder": ["PTS"],
-                "rounds": []
-            },
-            "ratingList": "Local",
-            "scoreSystem": self.scores.score,
-            "numRounds": 0,
-            "currentRound": 0,
-            "teamTournament": False,
-            "competitors": [],
-            "gameList": [],
-            "matchList": [],
-        }
+        tournament = self.add_tournament(tournamentno, False, 0) 
         self.parse_ts_group_attrib(group.attrib, tournament)
         for child in group:
             if child.tag == "Rounds":
@@ -348,10 +334,10 @@ class ts2json(chessjson.chessjson):
             else:
                 self.print_warning("parse_ts_group tag: " + child.tag + " not matched")
 
-        tournament["scoreSystem"]["game"].update(self.scores.fill_default_scoresystem("game"))
+        lscoresystem = self.get_regulation(tournament, "scoreSystem", default={})
+        lscoresystem["game"].update(self.scores.fill_default_scoresystem("game"))
         if tournament["teamTournament"]:
-            tournament["scoreSystem"]["match"].update(self.scores.fill_default_scoresystem("match"))
-        self.chessjson["event"]["tournaments"].append(tournament)
+            lscoresystem["match"].update(self.scores.fill_default_scoresystem("match"))
         return tournament
 
     def parse_ts_group_attrib(self, attrib, tournament):
@@ -376,8 +362,8 @@ class ts2json(chessjson.chessjson):
             "fideOTitle": "",
         }
         scoresystem_map = self.scores.score
-        info = tournament["regulations"]
-        other = tournament["regulations"]["other"] = {}
+        info = tournament["regulations"][0]
+        other = info["other"] = {}
         for key, value in attrib.items():
             if key == "Event":
                 tournament["name"] = value
@@ -532,10 +518,10 @@ class ts2json(chessjson.chessjson):
                         self.print_warning("parse_group_timecontrol tag: " + tc.tag + " not matched")
                 clast["period"] = periodno + 1
                 cround["timeControl"]["periods"].append(clast)
-                tournament["regulations"]["rounds"].append(cround)
+                tournament["regulations"].append(cround)
         if roundno > 0:
             #self.put_regulation(tournament, "timeControl", self.get_regulation(tournament, "timeControl", tournament["regulations"]["rounds"][0]["roundNo"]))
-            tournament["regulations"]["timeControl"] = tournament["regulations"]["rounds"][0]["timeControl"] 
+            tournament["regulations"][0]["timeControl"] = tournament["regulations"][1]["timeControl"] 
             desc = ""
             sep = ""
             timecontrol = self.get_regulation(tournament, "timeControl")
@@ -601,7 +587,8 @@ class ts2json(chessjson.chessjson):
         if ordertype == "TieBreaksBy":
             self.put_regulation(tournament, "rankOrder", grouporder)
         if ordertype == "PairingGroupBy" and tournament["teamTournament"] and len(grouporder) > 0:
-            tournament["scoreSystem"]["primary"] = "match" if grouporder[0] == "Points" else "game"
+            scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
+            scoresystem["primary"] = "match" if grouporder[0] == "Points" else "game"
         return
 
     def parse_ts_group_prize(self, attrib, tournamentno):
@@ -649,7 +636,7 @@ class ts2json(chessjson.chessjson):
         cround = None
         roundno = 0
         ratinglist = tournament["ratingList"]
-        for tround in tournament["regulations"]["rounds"]:
+        for tround in tournament["regulations"]:
             if (
                 tround["roundNo"] <= tournament["currentRound"]
                 and tround["roundNo"] > roundno
@@ -969,10 +956,11 @@ class ts2json(chessjson.chessjson):
             numrounds = tournament["numRounds"]
             accDrounds = (numrounds + 1)//2
             accWrounds = (accDrounds + 1)//2
+            scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
             for (res, start, stop) in [("W", 1, accWrounds), ("D", accWrounds+1, accDrounds)]:
-                gamepoints = tournament["scoreSystem"]["game"][res]
+                gamepoints = scoresystem["game"][res]
                 value = {
-                    "matchPoints": tournament["scoreSystem"]["match"].get(res, gamepoints),
+                    "matchPoints": scoresystem["match"].get(res, gamepoints),
                     "gamePoints": gamepoints,
                     "firstRound": start,
                     "lastRound": stop,
