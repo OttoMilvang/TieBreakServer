@@ -88,7 +88,7 @@ class scoresystem:
             if competitor > 0:
                 gameResults = []
                 totalPoints = gamePoints
-                gamesleft = tournament["teamSize"]
+                gamesleft = tournament["regulations"][0]["teamSize"]
                 for i in range(gamesleft, 0, -1):
                     if totalPoints > i * self.gamescore["D"]:
                         gameResult = "W"
@@ -315,7 +315,7 @@ class scoresystem:
         if isinstance(points, Decimal):
             pass
         elif len(points) == 2 and points[1] == "*":
-            points = self.get_score(tournament, "game", points[0]) * tournament["teamSize"]
+            points = self.get_score(tournament, "game", points[0]) * tournament["regulations"][0]["teamSize"]
         else:
             points = self.get_score(tournament, scorename, points)
         # print(scorename, scoretype, points)

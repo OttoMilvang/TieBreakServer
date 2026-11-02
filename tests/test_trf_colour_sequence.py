@@ -227,7 +227,7 @@ def test_a_team_event_with_matches_still_sizes_itself_from_them():
 def test_board_count_is_available_before_reading_the_team_section(section):
     class Reader(trf2json.trf2json):
         def parse_trf_team(self, tournament, line):
-            assert tournament["teamTournament"] is True
+            assert tournament["regulations"][0]["teamTournament"] is True
             assert tournament["regulations"][0]["teamSize"] == 2
             assert tournament["regulations"][0]["teamSequence"] == "WB"
             return super().parse_trf_team(tournament, line)

@@ -97,13 +97,13 @@ def read(tmp_path, trf, options=()):
                 pass
     finally:
         sys.argv = saved
-    return checker.chessfile.get_tournament(1)
+    return checker.chj.get_tournament(1)
 
 
 def test_a_record_142_declares_the_round_count(tmp_path):
     """A file with a record 142 states its schedule, and the flag says so."""
     tournament = read(tmp_path, team_file(declared_rounds=5))
-    assert tournament["numRounds"] == 5
+    assert tournament["regulations"][0]["numRounds"] == 5
 
 
 def test_without_a_record_142_the_count_is_only_inferred(tmp_path):
@@ -112,7 +112,7 @@ def test_without_a_record_142_the_count_is_only_inferred(tmp_path):
     which is a lower bound on the schedule and says nothing about which round is last.
     """
     tournament = read(tmp_path, team_file(declared_rounds=None))
-    assert tournament["numRounds"] == 0
+    assert tournament["regulations"][0]["numRounds"] == 0
 
 
 def test_a_declared_count_is_not_raised_by_the_rounds_played(tmp_path):
@@ -122,10 +122,10 @@ def test_a_declared_count_is_not_raised_by_the_rounds_played(tmp_path):
     count now stands, and the contradiction stays visible.
     """
     tournament = read(tmp_path, team_file(declared_rounds=1))
-    assert tournament["numRounds"] == 1
+    assert tournament["regulations"][0]["numRounds"] == 1
 
 
 def test_the_command_line_count_declares_it_too(tmp_path):
     """-N is as much a declared schedule as a record 142."""
     tournament = read(tmp_path, team_file(declared_rounds=None), options=["-N", "7"])
-    assert tournament["numRounds"] == 7
+    assert tournament["regulations"][0]["numRounds"] == 7

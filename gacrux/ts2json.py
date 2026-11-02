@@ -310,6 +310,7 @@ class ts2json(chessjson.chessjson):
     def parse_ts_group(self, group, tournamentno):
         self.scores = scoresystem.scoresystem()
         tournament = self.add_tournament(tournamentno, False, 0) 
+        teamtournament = False
         self.parse_ts_group_attrib(group.attrib, tournament)
         for child in group:
             if child.tag == "Rounds":
@@ -329,14 +330,14 @@ class ts2json(chessjson.chessjson):
             elif child.tag == "Players":
                 self.parse_ts_group_players(child, tournament)
             elif child.tag == "Teams":
-                tournament["teamTournament"] = True
+                teamtournament = self.put_regulation(tournament, "teamTournament", True)
                 self.parse_ts_group_teams(child, tournament)
             else:
                 self.print_warning("parse_ts_group tag: " + child.tag + " not matched")
 
         lscoresystem = self.get_regulation(tournament, "scoreSystem", default={})
         lscoresystem["game"].update(self.scores.fill_default_scoresystem("game"))
-        if tournament["teamTournament"]:
+        if teamtournament:
             lscoresystem["match"].update(self.scores.fill_default_scoresystem("match"))
         return tournament
 
@@ -381,7 +382,7 @@ class ts2json(chessjson.chessjson):
             elif key == "ActiveRound":
                 tournament["currentRound"] = helpers.parse_int(value)
             elif key == "NumRounds":
-                tournament["numRounds"] = helpers.parse_int(value)
+                self.put_regulation(tournament, "numRounds", helpers.parse_int(value))
             elif key == "LocalRatingCategory":
                 other["localRatingCategory"] = helpers.parse_int(value)
             elif key == "RatingFactorA":
@@ -399,7 +400,7 @@ class ts2json(chessjson.chessjson):
                 if "accelerated" in tournament:
                     tournament["bakuGa"] = helpers.parse_int(value)
             elif key == "Pairing":
-                tournament["tournamentType"] = value
+                self.put_regulation(tournament, "tournamentType", value)
             elif key == "FirstRatedRound":
                 pass
             elif key == "PointsForWin":
@@ -427,7 +428,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Tie-breakOnStartno":
                 pass
             elif key == "ActiveElo":
-                tournament["ratingList"] = value
+                self.put_regulation(tournament, "ratingList", value)
             elif key == "ShowAllTiebreaks":
                 pass
             elif key == "SubmissionIndex":
@@ -586,7 +587,7 @@ class ts2json(chessjson.chessjson):
             grouporder.append(name)
         if ordertype == "TieBreaksBy":
             self.put_regulation(tournament, "rankOrder", grouporder)
-        if ordertype == "PairingGroupBy" and tournament["teamTournament"] and len(grouporder) > 0:
+        if ordertype == "PairingGroupBy" and self.get_regulation(tournament, "teamTournament") and len(grouporder) > 0:
             scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
             scoresystem["primary"] = "match" if grouporder[0] == "Points" else "game"
         return
@@ -654,7 +655,7 @@ class ts2json(chessjson.chessjson):
             player["rating"] = ratingentry[0] if ratingentry else None
         
     def update_tournament_teamcompetitors(self, tournament):
-        if not tournament["teamTournament"]:
+        if not self.get_regulation(tournament, "teamTournament"):
             return
         current = self.current_id
         matchlist =  tournament["matchList"]
@@ -953,7 +954,7 @@ class ts2json(chessjson.chessjson):
         if tournament.get("accelerated", {}).get("name", "") == "BAKU2016":
             acc = tournament["accelerated"]
             bakuga = acc["bakuGa"]
-            numrounds = tournament["numRounds"]
+            numrounds = self.get_regulation(tournament, "numRounds")
             accDrounds = (numrounds + 1)//2
             accWrounds = (accDrounds + 1)//2
             scoresystem = self.get_regulation(tournament, "scoreSystem", default={})

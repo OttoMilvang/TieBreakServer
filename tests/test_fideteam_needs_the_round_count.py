@@ -80,7 +80,7 @@ def check(tmp_path, text, argv=()):
 
 
 def rounds_checked(checker):
-    return [item["round"] for item in checker.chessfile.result["roundpairing"]]
+    return [item["round"] for item in checker.chj.result["roundpairing"]]
 
 
 def test_type_b_without_a_round_count_is_refused():
@@ -145,8 +145,8 @@ def test_check_mode_stops_two_rounds_before_an_inferred_end(tmp_path):
     refused. With -N 9 round 7 is not within two of the end and all seven are checked."""
     text = team_file("FIDE_TEAM_TYPEA_MP_GP", rounds="")
     checker = check(tmp_path, text)
-    tournament = checker.chessfile.get_tournament(1)
-    assert tournament["numRounds"] == 0
+    tournament = checker.chj.get_tournament(1)
+    assert tournament["regulations"][0]["numRounds"] == 0
     assert rounds_checked(checker) == [1, 2, 3, 4, 5]
     assert checker.resultjson["status"]["code"] >= 400
     # -v lets the engine's own error through: it is round 6, and it names record 142
@@ -154,7 +154,7 @@ def test_check_mode_stops_two_rounds_before_an_inferred_end(tmp_path):
         check(tmp_path, text, ["-v"])
 
     checker = check(tmp_path, text, ["-N", "9"])
-    assert checker.chessfile.get_tournament(1)["numRounds"] == 9
+    assert checker.chj.get_tournament(1)["regulations"][0]["numRounds"] == 9
     assert rounds_checked(checker) == [1, 2, 3, 4, 5, 6, 7]
     assert checker.resultjson["status"]["code"] in (0, 1)
 

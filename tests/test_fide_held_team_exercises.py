@@ -56,11 +56,11 @@ def board_results(game_points):
 def held_team_tournament():
     tournament = {
         "tournamentNo": 1,
-        "tournamentType": "Team-Swiss",
-        "numRounds": 7,
         "currentRound": 7,
-        "teamTournament": True,
         "regulations": [{
+            "tournamentType": "Team-Swiss",
+            "teamTournament": True,
+            "numRounds": 7,
             "teamSize": 4,
             "rankOrder": ["PTS"],
             "scoreSystem": {

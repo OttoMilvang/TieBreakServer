@@ -72,14 +72,14 @@ class event:
         self.gameid = 0
         self.tournament = {
             "tournamentNo": 1,
-            "tournamentType": "Team-Swiss",
-            "numRounds": numrounds,
             "currentRound": 0,
-            "teamTournament": True,
             "competitors": [],
             "gameList": [],
             "matchList": [],
             "regulations": [{
+                "tournamentType": "Team-Swiss",
+                "numRounds": numrounds,
+                "teamTournament": True,
                 "teamSize": teamsize,
                 "rankOrder": ["PTS"],
                 "pairingSystem": pairingsystem,
@@ -1270,7 +1270,7 @@ def test_art_2_3_4_c7_cannot_be_evaluated_without_a_round_count():
     refused instead, naming the record, the flag and the article.
     """
     tournament = c7_tournament(2)
-    tournament.tournament["numRounds"] = 0
+    tournament.tournament["regulations"][0]["numRounds"] = 0
     with pytest.raises(GacruxInputError) as excinfo:
         tournament.engine(3)
     message = str(excinfo.value)
@@ -1283,7 +1283,7 @@ def test_art_2_3_4_c7_applies_when_record_142_says_the_event_continues():
     """The control: the same two rounds under a declared six, so round 3 is not one of the
     last two and [C7] keeps team 2 out of the bracket."""
     tournament = c7_tournament(6)
-    tournament.tournament["numRoundsExplicit"] = True
+    # tournament.tournament["numRoundsExplicit"] = True
     (engine, brackets) = tournament.brackets(3)
     assert not engine.lasttworounds
     top = engine.competitors[1]["scorelevel"]

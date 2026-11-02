@@ -412,8 +412,8 @@ class pairingchecker(commonmain):
 
     def write_trf_file(self, result, tournamentno, verbose):
         trf = trf2json()
-        event = self.chessfile.chessjson["event"]
-        tournament = self.chessfile.get_tournament(self.tournamentno)
+        event = self.chj.chessjson["event"]
+        tournament = self.chj.get_tournament(self.tournamentno)
         if "pairs" in result and result["pairs"] is not None and len(result["pairs"]) > 0:
             # update game list with new pairing
             tournament["currentRound"] = result["round"]
@@ -424,7 +424,7 @@ class pairingchecker(commonmain):
 
             # update game scores
             competitors = {comp["cid"]: comp for comp in tournament["competitors"]}
-            scoresystem = self.chessfile.get_regulation(tournament, "scoreSystem", default={})        
+            scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})        
             for game in [game for game in tournament["gameList"] if game["round"] == result["round"]]:
                 for color in ["white", "black"]:
                     if game[color] is not None and game[color]["cid"] > 0:
@@ -433,7 +433,7 @@ class pairingchecker(commonmain):
                             gamepoints = scoresystem["game"][gamepoints]
                         competitors[game[color]["cid"]]["gamePoints"] += gamepoints
 
-        data = trf.output_file(self.chessfile.chessjson["event"], tournamentno, verbose)
+        data = trf.output_file(self.chj.chessjson["event"], tournamentno, verbose)
         return data
 
 
@@ -450,7 +450,7 @@ class pairingchecker(commonmain):
 
     def compute_pairing(self, chessfile, pairingengine, params):
         # print('PARAMS', params)
-        chessfile = self.chessfile
+        chessfile = self.chj
         self.pairingengine = pairingengine
         analysis = pairing = []
         complete = True
@@ -522,7 +522,7 @@ class pairingchecker(commonmain):
                 pairs.append((a, b))
                 players.add(a)
                 players.add(b)
-            cid = self.chessfile.get_result_cid
+            cid = self.chj.get_result_cid
             affected = [pair for pair in tournament["gameList"] if pair["round"] == currentround and (cid(pair, "white") in players or cid(pair, "black") in players)]
             oplayers = set()
             for pair in affected:
@@ -539,7 +539,7 @@ class pairingchecker(commonmain):
 
     def do_checker(self):
         params = self.params
-        chessfile = self.chessfile
+        chessfile = self.chj
         if params["check"]:
             chessfile.result = {
                 "rules": "", 
@@ -556,7 +556,7 @@ class pairingchecker(commonmain):
             if self.tournamentno > 0:
                 tournament = chessfile.get_tournament(self.tournamentno)
                 currentround = tournament["currentRound"]
-                numrounds = max(tournament.get("numRounds", 0), tournament.get("currentRound", 0))
+                numrounds = self.chj.get_numrounds(tournament)
                 firstround = lastround = params.get("current_round", -1)
                 if len(self.params["exchange"]):
                     self.add_exchanges(tournament, firstround, self.params["exchange"])
@@ -573,7 +573,7 @@ class pairingchecker(commonmain):
                         lastround = currentround
                 if lastround > numrounds:
                     self.error(504, "Number of rounds = " + str(numrounds) + ", can't pair round " + str(lastround))
-                pairingfromfile = self.chessfile.get_regulation(tournament, "pairingSystem", default=[])                    
+                pairingfromfile = self.chj.get_regulation(tournament, "pairingSystem", default=[])                    
                 pairingsystems = list(set(pairingfromfile) & set(self.method))
                 if len(pairingsystems) != 1:
                     self.error(510, "Method '" + "-".join(pairingfromfile) + "' not implemented")
@@ -604,7 +604,7 @@ class pairingchecker(commonmain):
 
     def apply_result(self):
         params = self.params
-        chessfile = self.chessfile
+        chessfile = self.chj
         if chessfile.get_status() == 0:
             if params["check"]:
                 ok = all([rndpairing["check"] for rndpairing in chessfile.result["roundpairing"]])

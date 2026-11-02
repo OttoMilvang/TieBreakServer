@@ -146,7 +146,6 @@ class tournamentgenerator(commonmain):
                 
     def gen_tournament(self, fileno):
         params = self.params
-        chj = chessjson()
         today =  datetime.datetime.today().strftime('%Y-%m-%d')
         rounds = max(self.params["number_of_rounds"], self.params["current_round"])
         players = int(self.params["players"])
@@ -223,12 +222,12 @@ class tournamentgenerator(commonmain):
                 }
             )
  
-        self.run_tournament(ch, tournament, rounds, is_rr)
+        self.run_tournament(self.chj, tournament, rounds, is_rr)
 
         return self.chj.get_event()
 
    
-    def run_tournament(self, ch, tournament, rounds, is_rr):
+    def run_tournament(self, chj, tournament, rounds, is_rr):
         if is_rr:
             tournament["competitors"] = self.statistics.do_shuffle(tournament["competitors"])
         else:
@@ -239,11 +238,11 @@ class tournamentgenerator(commonmain):
         for rnd in range(1, rounds + 1):
             if rnd == 4:
                 self.statistics.set_hpb(0.0)
-            self.do_pairing(ch, tournament, rnd)
+            self.do_pairing(chj, tournament, rnd)
 
 
 
-    def do_pairing(self, ch, tournament, rnd):
+    def do_pairing(self, chj, tournament, rnd):
         tr = {"Z": "Z", "H": "D", "+": "W", "-": "Z" }
         rounds = int(self.params["number_of_rounds"])
         scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})

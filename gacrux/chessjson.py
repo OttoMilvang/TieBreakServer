@@ -123,21 +123,21 @@ class chessjson:
         self.chessjson["event"]["tournaments"].append(
             {
                 "tournamentNo": tournamentno,
-                "tournamentType": "Tournament",
                 "regulations": [{
                     "roundNo": 0,
+                    "numRounds": numRounds,
+                    "tournamentType": "Tournament",
+                    "teamTournament": team,
                     "fullName": "",
                     "site": "",
-                    "federation": "",
+                    "ratingList": "",
                     "scoreSystem": self.get_default_score(),
                     "teamSize": 0,
                     "rankOrder": ["PTS"],
                     "timeControl": {"description": "", "encoded": ""},
                  }],
-                "ratingList": "TRF",
                 "numRounds": numRounds,
                 "currentRound": 0,
-                "teamTournament": team,
                 "competitors": [],
                 "gameList": [],
                 "matchList": [],
@@ -320,7 +320,7 @@ class chessjson:
     # cteam[playerCid] is the cid of the corresponding team
 
     def build_tournament_teamcompetitors(self, tournament):
-        if not tournament["teamTournament"]:
+        if not self.get_regulation(tournament, "teamTournament", default=False):
             return [None, None]
         team_competitors = tournament["competitors"]
         # player_competitors = tournament['playerSection']['competitors']
@@ -441,6 +441,13 @@ class chessjson:
     def update_chessjson_format(self, tournament, isteam):
         pass
 
+    def get_numrounds(self, tournament):
+        numrounds = max(
+            self.get_regulation(tournament, "numRounds", default=0), 
+            tournament.get("currentRound", 0)
+            )
+        return(numrounds)
+
     def get_regulation(self, tournament, key, rnd=0, default=None):
         # if not isinstance(rnd, int): breakpoint()
         if rnd > 0 and "rounds" in tournament["regulations"]:
@@ -463,6 +470,7 @@ class chessjson:
             tournament["regulations"][rnd][key] = value
         else:
             self.chessjson["event"]["regulations"][key] = value
+        return value
 
 
     def get_topcolor(self, tournament, defcolor):

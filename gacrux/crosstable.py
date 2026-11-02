@@ -74,7 +74,7 @@ class crosstable:
         self.maxmeets = maxmeets
         self.topcolor = topcolor
         self.rank = rank
-        self.numrounds = max(tournament["numRounds"], tournament["currentRound"])
+        self.numrounds = self.chj.get_numrounds(tournament) 
         cmps = self.compute_tiebreak(tournament, rnd)
         prohibited = tournament.get("prohibited", [])
         (competitors, opponents) = self.list_edges(cmps, maxmeets, topcolor, prohibited)
@@ -96,8 +96,9 @@ class crosstable:
 
     def compute_tiebreak(self, tournament, rnd):
         tb = tiebreak(tournament, rnd - 1, None)
+        teamtournament = self.chj.get_regulation(tournament, "teamTournament", default=False)
         scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
-        if tournament["teamTournament"] and "primary" in scoresystem:
+        if teamtournament and "primary" in scoresystem:
             tb.set_primaryscore(scoresystem["primary"])
         tblist = ["PTS", "ACC", "ACC/X", "RFP", "NUM", "RIP", "COD", "CSQ", self.floatrule(), "TOP", "PTS/X"]
         for pos in range(0, len(tblist)):

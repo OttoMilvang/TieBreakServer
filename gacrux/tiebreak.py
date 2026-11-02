@@ -165,10 +165,10 @@ class tiebreak:
             if params.get("swiss", False):
                 params["is_rr"] = False
 
-        self.isteam = self.isteam = tournament["teamTournament"] if "teamTournament" in tournament else False
+        self.isteam = self.chj.get_regulation(tournament, "teamTournament", default=False)
         self.teamsize = self.chj.get_regulation(tournament, "teamSize", default=1)
         chessevent.update_tournament_random(tournament, self.isteam)
-        self.rounds = max(tournament.get("numRounds", 0), tournament.get("currentRound", 0))
+        self.rounds = self.chj.get_numrounds(tournament)
         self.currentround = currentround if currentround >= 0 else self.rounds
         self.maxboard = 0
         self.lastplayedround = 0
@@ -204,7 +204,7 @@ class tiebreak:
         self.rankorder = list(self.cmps.values())
 
         # find tournament type
-        tt = tournament.get("tournamentType", "").upper()
+        tt = self.chj.get_regulation(tournament, "tournamentType", default="").upper()
         self.rr = params["is_rr"] if params is not None and "is_rr" in params else False
         if self.rr is None:
             if tt.find("SWISS") >= 0:

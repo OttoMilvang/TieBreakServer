@@ -50,7 +50,7 @@ class trf2json(chessjson.chessjson):
             {"id": "112", "read": self.parse_trf_da_arbiter,    "write": self.output_trf_arbiter,       "desc": "Deputy Chief Arbiter"},
             {"id": "122", "read": self.parse_trf_timecontrol,   "write": self.output_trf_timecontrol,   "desc": "Times per moves/game"},
             {"id": "132", "read": self.parse_trf_dates,         "write": self.output_trf_dates,         "desc": "Dates of the round"},
-            {"id": "142", "read": self.parse_trf_numbrounds,    "write": self.output_trf_numrounds,     "desc": "Number of rounds"},
+            {"id": "142", "read": self.parse_trf_numrounds,     "write": self.output_trf_numrounds,     "desc": "Number of rounds"},
             {"id": "152", "read": self.parse_trf_initialcolor,  "write": self.output_trf_topcolor,      "desc": "Initial-colour"},
             {"id": "162", "read": self.parse_trf_gamescore,     "write": self.output_trf_gamescore,     "desc": "Game score system"},
             {"id": "172", "read": self.parse_trf_natsupport,    "write": self.output_trf_noop,          "desc": "National support"},
@@ -74,7 +74,7 @@ class trf2json(chessjson.chessjson):
             {"id": "300", "read": self.parse_trf_outoforder,    "write": self.output_trf_noop,          "desc": "Out of order"},
             {"id": "801", "read": self.parse_trf_noop,          "write": self.output_trf_noop,          "desc": "Informative records for teams"},
             {"id": "802", "read": self.parse_trf_noop,          "write": self.output_trf_noop,          "desc": "Informative records for teams"},
-            {"id": "XXR", "read": self.parse_trf_numbrounds,    "write": self.output_trf_noop,          "desc": "Nuber of rounds"},
+            {"id": "XXR", "read": self.parse_trf_numrounds,     "write": self.output_trf_noop,          "desc": "Nuber of rounds"},
             {"id": "XXZ", "read": self.parse_trf_absent,        "write": self.output_trf_noop,          "desc": "Will not meet"},
         ]
 
@@ -221,7 +221,7 @@ class trf2json(chessjson.chessjson):
             self.scores.update_gamescore(self.chessjson, tournament, self.gamescores, "162" in self.all_lines or "222" in self.all_lines)
         else:
             self.scores.score["game"] = self.scores.fill_default_scoresystem("game")
-        if tournament["teamTournament"]:
+        if self.get_regulation(tournament, "teamTournament", default=False):
             self.scores.update_teamscore(tournament, self.teamscores, "310" in self.all_lines)
             if len(self.tcompetitors) == 0:
                 self.prepare_team_section_013(tournament)
@@ -266,7 +266,7 @@ class trf2json(chessjson.chessjson):
 
         # Team rosters are known before parsing; record 352 supplies their board count.
         if "310" in all_lines or "013" in all_lines:
-            tournament["teamTournament"] = True
+            self.put_regulation(tournament, "teamTournament", True)
 
         #
         # Pass 2
@@ -354,11 +354,11 @@ class trf2json(chessjson.chessjson):
                 self.check_player_section(tournament)
                 trfid = self.national["federation"] # This is next record
         elif trfkey == "013":
-                if (tournament["teamTournament"] and len(self.pcompetitors) > 0
+                if (self.get_regulation(tournament, "teamTournament", default=False) and len(self.pcompetitors) > 0
                         and len(self.tcompetitors) == 0 and len(self.bcompetitors) == 0):
                     self.refuse_missing_team_section(tournament)
                 teamsize = self.get_regulation(tournament, "teamSize", default=0)
-                if tournament["teamTournament"] and (teamsize == 0):
+                if self.get_regulation(tournament, "teamTournament", default=False) and (teamsize == 0):
                     countgames = [{} for i in range(tournament["currentRound"])]
                     teamsize = 0
                     for game in tournament["gameList"]:
@@ -420,7 +420,7 @@ class trf2json(chessjson.chessjson):
 
     def check_competitor(self, tournament, record, competitor, what=""):
         # A team pairing number in a team tournament, a player pairing number otherwise.
-        if what != "player" and tournament["teamTournament"]:
+        if what != "player" and self.get_regulation(tournament, "teamTournament", default=False):
             # Record 310 fills tcompetitors, the older record 013 fills bcompetitors.
             competitors = self.tcompetitors if len(self.tcompetitors) > 0 else self.bcompetitors
             what = "team"
@@ -459,9 +459,9 @@ class trf2json(chessjson.chessjson):
 
     def is_rr(self, tournament):
         if "rr" not in self.__dict__:
-            tt = tournament.get("tournamentType", "").upper()
+            tt = self.get_regulation(tournament, "tournamentType", default="").upper()
             numcomp = len(tournament["competitors"])
-            numrounds = max(tournament["numRounds"], tournament["currentRound"])
+            numrounds = self.get_numrounds(tournament) 
             rr = False
             if tt.find("SWISS") >= 0:
                 rr = False
@@ -540,7 +540,7 @@ class trf2json(chessjson.chessjson):
 
     def update_individualbye_list(self, tournament):
         # json_output('-', tournament['gameList'])
-        if tournament["teamTournament"]:
+        if self.get_regulation(tournament, "teamTournament", default=False):
             return
         trans = {"F": "W", "H": "D", "P": "P", "W": "W", "D": "D", "L": "L", "U": "U", "A": "A", "Z": "Z"}
         gameList = tournament["gameList"]
@@ -632,7 +632,7 @@ class trf2json(chessjson.chessjson):
     # pairing => Pairing == False, round does not care. 
 
     def update_abnormal_list(self, tournament):
-        if tournament["teamTournament"]:
+        if self.get_regulation(tournament, "teamTournament", default=False):
             plist = self.tcompetitors
             mpoints = "mpoints"
             gpoints = "gpoints"
@@ -650,7 +650,7 @@ class trf2json(chessjson.chessjson):
                 mkey = {'+': "F", "-": "Z"}.get(res, res)
                 gkey = {'+': "FG", "-": "ZG"}.get(res, res + "G")
                 scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
-                if tournament["teamTournament"]:
+                if self.get_regulation(tournament, "teamTournament", default=False):
                     scoresystem["match"][mkey] = mp
                     scoresystem["game"][gkey] = gp
                 else:
@@ -658,7 +658,8 @@ class trf2json(chessjson.chessjson):
             elif res != " " and rnd > 0 and len(att["teams"]) > 0:
                 # 299 W   2.0   2.5    2   17
                 for team in att["teams"]:
-                    collection = tournament["matchList"] if tournament["teamTournament"] else tournament["gameList"]
+                    teamtournament = self.get_regulation(tournament, "teamTournament", default=False)
+                    collection = tournament["matchList"] if teamtournament else tournament["gameList"]
                     gmlist = [comp["white"] for comp in collection if comp["round"] == rnd and self.get_result_cid(comp, "white") == team] \
                            + [comp["black"] for comp in collection if comp["round"] == rnd and self.get_result_cid(comp, "black") == team] 
                     if len(gmlist) != 1:
@@ -793,7 +794,7 @@ class trf2json(chessjson.chessjson):
 
     def parse_trf_team(self, tournament, line):
         ext = line[0] == "3"
-        tournament["teamTournament"] = True
+        self.put_regulation(tournament, "teamTournament", True)
         linelen = len(line)
         cid = helpers.parse_int(line[4:7]) if ext else len(self.bcompetitors) + 1
         teamname = (line[8:40] if ext else line[4:36]).rstrip()
@@ -865,14 +866,15 @@ class trf2json(chessjson.chessjson):
     def parse_trf_ttype(self, tournament, line):
         trfvalue = line[4:]
         if line[0] == "0":
-            tournament["tournamentType"] = trfvalue
+            self.put_regulation(tournament, "tournamentType", trfvalue)
         else:
-            tournament["pairingcontrollerid"] = trfvalue
+            self.put_regulation(tournament, "pairingcontrollerid", trfvalue)
 
     def parse_trf_typetournament(self, tournament, line):
         trfvalue = line[4:].upper()
         if trfvalue in self.code192:
-            tournament["teamTournament"] = self.code192[trfvalue]["teamTournament"]
+            self.put_regulation(tournament, "teamTournament", self.code192[trfvalue]["teamTournament"])
+            self.put_regulation(tournament, "tournamentType", self.code192[trfvalue]["format"])
             self.put_regulation(tournament, "pairingSystem", self.code192[trfvalue]["pairingSystem"])
             
         # A code that names its scores answers both questions of C.04.6 art. 1.2.1 at
@@ -976,7 +978,7 @@ class trf2json(chessjson.chessjson):
 
     def parse_colorsequence(self, tournament, line):
         teamsize = self.get_regulation(tournament, "teamSize", default=1)
-        if not tournament["teamTournament"] and teamsize <=1:
+        if not self.get_regulation(tournament, "teamTournament", default=False) and teamsize <=1:
             message = "Record 352 is only valid in a team tournament"
             self.put_status(401, message)
             raise GacruxInputError(message)
@@ -992,8 +994,8 @@ class trf2json(chessjson.chessjson):
         self.put_regulation(tournament, "teamSize", len(seq))
         self.put_regulation(tournament, "teamSequence", seq)
 
-    def parse_trf_numbrounds(self, tournament, line):
-        tournament["numRounds"] = helpers.parse_int(line[4:].rstrip())
+    def parse_trf_numrounds(self, tournament, line):
+        self.put_regulation(tournament, "numRounds", helpers.parse_int(line[4:].rstrip()))
 
     def parse_trf_initialcolor(self, tournament, line):
         self.put_regulation(tournament, "topColor", line[4:].rstrip().upper())
@@ -1175,7 +1177,7 @@ class trf2json(chessjson.chessjson):
 
    
     def parse_trf_pab(self, tournament, line):
-        if not tournament["teamTournament"]:
+        if not self.get_regulation(tournament, "teamTournament", default=False):
             # TRF-2026 puts record 320 under "Teams" and says the bye section carries
             # FPB, HPB and ZPB "for both individuals and teams (240); pairing-
             # allocated-bye (320) just for teams". Its identifier fields are named
@@ -1964,7 +1966,7 @@ class trf2json(chessjson.chessjson):
         return line
 
     def output_trf_ttype(self, tournament, trfkey):
-        line = "092 " + tournament["tournamentType"] + "\n"
+        line = "092 " + self.get_regulation(tournament, "tournamentType", default="") + "\n"
         return line
 
     def output_trf_arbiter(self, tournament, trfkey):
@@ -1994,7 +1996,7 @@ class trf2json(chessjson.chessjson):
     
     def output_trf_dates(self, tournament, trfkey):
         line = "" 
-        numrounds = max(tournament["numRounds"], tournament["currentRound"])
+        numrounds = self.get_numrounds(tournament)
         line = "132 " +(" "*(85+10*numrounds))
         for round in tournament["regulations"]:
             rno = round["roundNo"]
@@ -2010,8 +2012,8 @@ class trf2json(chessjson.chessjson):
 
 
     def output_trf_numrounds(self, tournament, trfkey):
-        if tournament["numRounds"] > 0:
-            line = "142 " + str(tournament["numRounds"]) + "\n"
+        if (numrounds := self.get_regulation(tournament, "numRounds")) > 0:
+            line = "142 " + str(numrounds) + "\n"
         else:
             line = ""
         return line
@@ -2033,7 +2035,8 @@ class trf2json(chessjson.chessjson):
         return line
 
     def output_trf_typetournament(self, tournament, trfkey):
-        pairingSystem = self.get_regulation(tournament, "pairingSystem", default=["dutch"] if not tournament.get("teamTournament") else ["fideteam"]) 
+        teamtournament = self.get_regulation(tournament, "teamTournament", default=False)
+        pairingSystem = self.get_regulation(tournament, "pairingSystem", default=["dutch"] if not teamtournament else ["fideteam"]) 
         for key, value in self.code192.items():
             if set(pairingSystem) == set(value["pairingSystem"]):
                 line = "192 " + key + "\n"

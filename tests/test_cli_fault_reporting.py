@@ -142,7 +142,7 @@ def messages(checker):
 
 def reported_pairs(checker):
     """Every pair the run reports, from whichever shape of result it produced."""
-    result = getattr(checker.chessfile, "result", None) or {}
+    result = getattr(checker.chj, "result", None) or {}
     pairs = list(result.get("pairs") or [])
     for rndpairing in result.get("roundpairing", []):
         for key in ("pairs", "current"):
@@ -153,7 +153,7 @@ def reported_pairs(checker):
 def test_pairing_an_impossible_round_returns_no_pairs(tmp_path):
     checker, _ = run(write(tmp_path, round_robin(declared=3)), ["-p"])
     assert status(checker) == 2
-    assert checker.chessfile.result["pairs"] == []
+    assert checker.chj.result["pairs"] == []
     assert reported_pairs(checker) == []
 
 
@@ -161,7 +161,7 @@ def test_pairing_an_impossible_round_returns_no_pairs(tmp_path):
 def test_an_impossible_round_keeps_the_declared_pairing_and_quality(tmp_path, options):
     checker, _ = run(write(tmp_path, round_robin(declared=4)), options + ["-n", "4"])
     assert status(checker) == 1
-    result = checker.chessfile.result["roundpairing"][0]
+    result = checker.chj.result["roundpairing"][0]
     assert result["pairs"] == []
     assert result["current"] == [(1, 4), (2, 3)]
     assert result["check"] is False
@@ -303,7 +303,7 @@ def test_an_incompletable_dutch_round_returns_no_pairs(tmp_path):
     path = write(tmp_path, three_leaders_who_have_met_every_lower_player(), "eight.trf")
     checker, _ = run(path, ["-p"])
     assert status(checker) == 2
-    assert checker.chessfile.result["pairs"] == []
+    assert checker.chj.result["pairs"] == []
 
 
 @pytest.mark.parametrize("declared_pairs", [[(1, 4)], []])
@@ -311,7 +311,7 @@ def test_an_incomplete_declared_round_cannot_match_an_empty_prescription(tmp_pat
     monkeypatch.setitem(SCHEDULE, 4, declared_pairs)
     checker, _ = run(write(tmp_path, round_robin(declared=4)), ["-c", "-n", "4"])
     assert status(checker) == 1
-    result = checker.chessfile.result["roundpairing"][0]
+    result = checker.chj.result["roundpairing"][0]
     assert result["current"] == declared_pairs
     assert result["pairs"] == []
     assert result["check"] is False
@@ -336,7 +336,7 @@ def test_no_complete_pairing_never_uses_the_partial_matching_fallback(tmp_path, 
 def test_a_complete_team_round_still_returns_normal_pairs(tmp_path):
     checker, _ = run(write(tmp_path, round_robin(declared=0)), ["-p"])
     assert status(checker) == 0
-    pairs = checker.chessfile.result["pairs"]
+    pairs = checker.chj.result["pairs"]
     assert len(pairs) == 2
     assert sorted(cid for pair in pairs for cid in pair) == [1, 2, 3, 4]
 
@@ -354,7 +354,7 @@ def test_an_illegal_dutch_round_retains_its_declared_analysis(tmp_path):
             lines[index] = lines[index][:80] + "%4.1f" % (float(lines[index][80:84]) + 0.5) + lines[index][84:]
     checker, _ = run(write(tmp_path, "\n".join(lines), "dutch.trf"), ["-c", "-n", "6"])
     assert status(checker) == 1
-    result = checker.chessfile.result["roundpairing"][0]
+    result = checker.chj.result["roundpairing"][0]
     assert result["pairs"] == []
     assert result["current"] == [(1, 6), (2, 5), (3, 4)]
     assert result["check"] is False

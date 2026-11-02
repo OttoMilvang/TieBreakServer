@@ -112,21 +112,21 @@ class tiebreakchecker(commonmain):
 
     def write_trf_file(self, result, tournamentno, verbose):
         trf = trf2json()
-        event = self.chessfile.chessjson["event"]
-        tournament = self.chessfile.get_tournament(self.tournamentno)
+        event = self.chj.chessjson["event"]
+        tournament = self.chj.get_tournament(self.tournamentno)
         # self.chj.put_regulation(tournament, "rankOrder", [tiebreak["desc"] for tiebreak in result["tiebreaks"]])
         # for (tb, comp) in zip(result["competitors"], tournament["competitors"]):
         #     comp["rank"] = tb["rank"]
         tb = {comp["cid"]: comp["rank"] for comp in result["competitors"]}
         for comp in tournament["competitors"]:
             comp["rank"] = tb.get(comp["cid"], None)
-        data = trf.output_file(self.chessfile.chessjson["event"], tournamentno, verbose)
+        data = trf.output_file(self.chj.chessjson["event"], tournamentno, verbose)
         return data
 
 
     def do_checker(self):
         params = self.params
-        chessfile = self.chessfile
+        chessfile = self.chj
         if chessfile.get_status() == 0:
             tournament = chessfile.get_tournament(self.tournamentno)
             if self.tournamentno > 0:
@@ -139,7 +139,7 @@ class tiebreakchecker(commonmain):
 
     def apply_result(self):
         params = self.params
-        chessfile = self.chessfile
+        chessfile = self.chj
         if chessfile.get_status() == 0:
             if params["check"]:
                 ok = chessfile.result.get("check", True)

@@ -169,7 +169,7 @@ class commonmain:
                     chessfile = chessjson()
                     chessfile.put_status(403, "Error in file format: " + self.params["input_format"])
 
-            self.chessfile = chessfile
+            self.chj = chessfile
             if len(self.params["encoding"]) > 0:
                 charset = self.params["encoding"]
 
@@ -210,11 +210,11 @@ class commonmain:
         fileopen = False
         try:
             params = self.params
-            chessfile = self.chessfile
+            chj = self.chj
             status = self.resultjson["status"]
             code = status["code"] if "code" in status else 501
-            if code <= 2 and hasattr(chessfile, "result"):
-                result = chessfile.result
+            if code <= 2 and hasattr(chj, "result"):
+                result = chj.result
             else:
                 result = None
 
@@ -254,10 +254,10 @@ class commonmain:
                 fileformat = params["output_format"]
                 if fileformat == "TRF":
                         trf = trf2json()
-                        data = trf.output_file(chessfile.chessjson["event"], max(1, self.tournamentno), self.params["verbose"])
+                        data = trf.output_file(chj.chessjson["event"], max(1, self.tournamentno), self.params["verbose"])
                         f.write(data)
                 elif fileformat == "JSON":
-                        helpers.json_output(f, chessfile.chessjson)
+                        helpers.json_output(f, chj.chessjson)
             if not params["output_file"] == "-":
                 fileopen = False
                 f.close()
@@ -265,7 +265,7 @@ class commonmain:
             if fileopen:
                 f.close()
             raise
-        return chessfile.chessjson["status"]["code"]
+        return chj.chessjson["status"]["code"]
 
     def write_trf_file(self, result, tournamentno, verbose):
         trf = trf2json()
@@ -275,7 +275,7 @@ class commonmain:
     def write_error_file(self):
         fileopen = False
         params = self.params if self.params is not None else []
-        chessfile = self.chessfile
+        chessfile = self.chj
         try:
             status = chessfile.chessjson["status"]
             if params["output_file"] == "-":
@@ -312,39 +312,40 @@ class commonmain:
         if "tournament_number" not in self.params:
                 raise
         self.tournamentno = helpers.parse_int(self.params["tournament_number"])
-        if self.tournamentno < 0 or self.tournamentno > len(self.chessfile.chessjson["event"]["tournaments"]):
+        if self.tournamentno < 0 or self.tournamentno > len(self.chj.chessjson["event"]["tournaments"]):
                 raise
         for score in ["game", "match"]:
             if score + "_score" in params and params[score + "_score"] is not None:
                 for arg in params[score + "_score"]:
-                    self.chessfile.parse_score_system(score, arg)
+                    self.chj.parse_score_system(score, arg)
 
         if self.tournamentno > 0:
-            tournament = self.chessfile.get_tournament(self.tournamentno)
+            tournament = self.chj.get_tournament(self.tournamentno)
             methodlist = params["methodlist"] = [item for sublist in [ s.lower().split("-") for s in params.get("method", [""])] for item in sublist]
             if len(methodlist) > 0:
-                self.chessfile.put_regulation(tournament, "pairingSystem", methodlist)
-            if self.chessfile.get_regulation(tournament, "pairingSystem") is None:
-                self.chessfile.put_regulation(tournament, "pairingSystem", ["fideteam"] if tournament.get("teamTournament") else ["dutch"])
-            methodlist = self.chessfile.get_regulation(tournament, "pairingSystem")
+                self.chj.put_regulation(tournament, "pairingSystem", methodlist)
+            if self.chj.get_regulation(tournament, "pairingSystem") is None:
+                teamtournament = self.chj.get_regulation(tournament, "teamTournament", default=False)
+                self.chj.put_regulation(tournament, "pairingSystem", ["fideteam"] if teamtournament else ["dutch"])
+            methodlist = self.chj.get_regulation(tournament, "pairingSystem")
 
             primary = [arg for arg in methodlist if arg in ["mp", "gp", "match", "game"]]
             if len(primary) > 0:
-                self.chessfile.get_regulation(tournament, "scoreSystem", default={})["primary"] = primary[0]
+                self.chj.get_regulation(tournament, "scoreSystem", default={})["primary"] = primary[0]
 
             tournament["maxMeets"] = max(1, int(self.params.get("maxmeets", "1")), tournament.get("maxMeets", 1))
             if "double" in methodlist:
                 tournament["maxMeets"] = max(2, tournament["maxMeets"])
 
             if params.get("number_of_rounds", 0) > 0:
-                tournament["numRounds"] = params["number_of_rounds"]
+                self.chj.put_regulation(tournament, "numRounds", params["number_of_rounds"])
                 # A command-line round count is an explicit schedule, just like
                 # record 142, so the rules that need to know which round is the last one may read it.
             if "berger" in methodlist:
                 numrounds = ((len(tournament["competitors"]) + 1) // 2 ) * 2 - 1
                 if "double" in methodlist:
                     numrounds = numrounds * 2
-                tournament["numRounds"] = max(tournament.get("numRounds", 0), tournament.get("currentRound", 0), numrounds)
+                self.chj.put_regulation(tournament, "numRounds",  max(self.chj.get_numrounds(tournament), numrounds))
 
     def report_fault(self, code, txt):
         """Record one status for a fault, on both the chess file and the result object.
@@ -353,7 +354,7 @@ class commonmain:
         the one on the result object. A fault written to only one of them is answered two
         different ways by the same run, so both are written here.
         """
-        self.chessfile.put_status(code, txt)
+        self.chj.put_status(code, txt)
         self.error(code, txt)
 
     def do_command(self, func, errcode, errtxt):
@@ -400,7 +401,7 @@ class commonmain:
             # for it as well". Where it has, that status names the malformation more
             # precisely than the class of the exception can, and it comes with the
             # reader's own list of what was wrong with the file, so it is preferred.
-            recorded = self.chessfile.chessjson["status"]
+            recorded = self.chj.chessjson["status"]
             if recorded["code"] > 0:
                 self.error(recorded["code"], recorded["error"])
             else:
@@ -416,10 +417,10 @@ class commonmain:
             if errcode == 500 or params["verbose"] > 0:
                 raise
             if errcode < 500:
-                self.chessfile.put_status(errcode, errtxt)
+                self.chj.put_status(errcode, errtxt)
                 self.error(510, "Program error")
             else:    
-                stat = self.chessfile.chessjson["status"]
+                stat = self.chj.chessjson["status"]
                 if stat["code"] > 0:
                     self.error(stat["code"], stat["error"])
                 self.error(errcode, errtxt)
@@ -436,7 +437,7 @@ class commonmain:
         self.do_command(self.apply_result, 482, 'Program error: "' + "unknown error" + '"')
         self.do_command(self.write_output_file, 503, "Error when writing file: " + params["output_file"])
         if "DUMP" in params["experimental"]:
-            self.chessfile.dumpresults()
+            self.chj.dumpresults()
         if self.exit:
             self.write_error_file()
-        return self.chessfile.chessjson["status"]["code"]
+        return self.chj.chessjson["status"]["code"]
