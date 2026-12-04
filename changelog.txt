@@ -1,3 +1,21 @@
+2026-11-01
+Improve reading of odd date/time formats
+Add support for alphanumeric fideId
+
+Chessjson structure
+Rename eventInfo to regulations
+Rename tournamentInfo to regulations
+Move teamSize to regulations
+Move timeControl to regulations
+Move topColor to regulations
+Move scoreSystem to regulations
+Move rankOrder to regulations
+Move pairingSystem to regulations
+
+Bug fix.
+If FB marked lst played round fixed for all following TieBreaks, 
+so SB and BH was calculated as SB/F and
+
 2026-10-12
 
 The command-line parameter for FIDE teampairing is:
