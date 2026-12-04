@@ -123,20 +123,22 @@ class chessjson:
         self.chessjson["event"]["tournaments"].append(
             {
                 "tournamentNo": tournamentno,
-                "regulations": [{
-                    "roundNo": 0,
-                    "numRounds": numRounds,
+                "fullName": "",
+                "format": {
                     "tournamentType": "Tournament",
                     "teamTournament": team,
-                    "fullName": "",
+                    "numRounds": numRounds,
+                    "teamSize": 0,
+                    "rankOrder": ["PTS"],
+                },
+                "schedule": [{
+                    "roundNo": 0,
+                    "numRounds": numRounds,
                     "site": "",
                     "ratingList": "",
                     "scoreSystem": self.get_default_score(),
-                    "teamSize": 0,
-                    "rankOrder": ["PTS"],
                     "timeControl": {"description": "", "encoded": ""},
                  }],
-                "numRounds": numRounds,
                 "currentRound": 0,
                 "competitors": [],
                 "gameList": [],
@@ -320,7 +322,7 @@ class chessjson:
     # cteam[playerCid] is the cid of the corresponding team
 
     def build_tournament_teamcompetitors(self, tournament):
-        if not self.get_regulation(tournament, "teamTournament", default=False):
+        if not self.get_parameter(tournament, "teamTournament", default=False):
             return [None, None]
         team_competitors = tournament["competitors"]
         # player_competitors = tournament['playerSection']['competitors']
@@ -443,38 +445,85 @@ class chessjson:
 
     def get_numrounds(self, tournament):
         numrounds = max(
-            self.get_regulation(tournament, "numRounds", default=0), 
-            tournament.get("currentRound", 0)
+            self.get_parameter(tournament, "numRounds", default=0), 
+            self.get_parameter(tournament, "currentRound", default=0)
             )
         return(numrounds)
 
-    def get_regulation(self, tournament, key, rnd=0, default=None):
-        # if not isinstance(rnd, int): breakpoint()
-        if rnd > 0 and "rounds" in tournament["regulations"]:
-            reg = [r for r in tournament["regulations"][rnd] if r.get("roundNo", 0) == rnd]
-            if len(reg) > 0 and key in reg:
-                return reg[key]
-        if key in tournament["regulations"][0]:
-            return tournament["regulations"][0][key]
-        if rnd == -1:
-            return self.chessjson["event"]["regulations"].get(key, default)
-        return(default)
+    # event and tournament regulations are stored in a list of dicts, one for each round. 
+    # The first element is the event regulations, and the rest are the tournament regulations for each round. 
+    # This function returns the value of a regulation for a given tournament and round, 
+    # or the event regulation if the tournament regulation is not found.
 
-    def put_regulation(self, tournament, key, value, rnd=0):
-        if rnd > 0 and "rounds" in tournament:
-            reg = [r for r in tournament["rounds"] if r.get("roundNo", 0) == rnd]
-            if len(reg) == 0:
-                reg = tournament["rounds"][rnd] = {}   
-            reg[key] = value
-        elif rnd >= 0:
-            tournament["regulations"][rnd][key] = value
-        else:
-            self.chessjson["event"]["regulations"][key] = value
+    def get_parameter_dict(self, tournament, key, rnd=0):
+        event_parameters = ["fullName", 
+                            "tournamentHandler"]
+        event_regulations = ["site", 
+                             "federation", 
+                             "startDate", 
+                             "endDate", 
+                             "arbiters"]
+        tournament_parameters = ["fullName", 
+                                 "currentRound"]
+        format_parameters = ["tournamentType", 
+                             "teamTournament", 
+                             "numRounds", 
+                             "teamSize", 
+                             "rankOrder", 
+                             "topColor", 
+                             "teamSequence", 
+                             "pairingSystem",
+                             "acceleration",
+                             "maxMeets"]
+        schedule_parameters = ["roundNo", 
+                               "numRounds", 
+                               "site", 
+                               "ratingList", 
+                               "scoreSystem", 
+                               "timeControl", 
+                               "startDate", 
+                               "endDate", 
+                               "arbiters"]
+
+        if rnd == -1:
+            if key in event_parameters:
+                return self.chessjson["event"]
+            if key in event_regulations:
+                return self.chessjson["event"]["regulations"]
+            # breakpoint()
+        if rnd == 0 and key in tournament_parameters:
+            return tournament
+        elif rnd == 0 and key in format_parameters:
+            return tournament["format"]
+        elif key in schedule_parameters:
+            return tournament["schedule"][rnd]
+        return None
+
+    def get_parameter(self, tournament, key, rnd=0, default=None):
+        # if not isinstance(rnd, int): breakpoint()
+        while True:
+            dictory = self.get_parameter_dict(tournament, key, rnd)
+            if dictory is None:
+                # breakpoint()
+                return default
+            if key in dictory:
+                return dictory[key]
+            if rnd > -1:
+                rnd -= 1
+                continue
+            return default
+            
+
+    def put_parameter(self, tournament, key, value, rnd=0):
+        dictory = self.get_parameter_dict(tournament, key, rnd)
+        if dictory is None:
+            raise ValueError(f"Cannot find parameter {key} for tournament {tournament['tournamentNo']} at round {rnd}")
+        dictory[key] = value
         return value
 
 
     def get_topcolor(self, tournament, defcolor):
-        if (topcolor := self.get_regulation(tournament, "topColor")) is not None:
+        if (topcolor := self.get_parameter(tournament, "topColor")) is not None:
             return topcolor
         mlist = tournament["matchList"]
         glist = tournament["gameList"]

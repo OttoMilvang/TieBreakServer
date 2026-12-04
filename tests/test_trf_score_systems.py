@@ -192,7 +192,7 @@ def test_162_maps_its_letters_crosswise_onto_the_score_system_keys():
     chessfile = parse(four_players(["162  W 1.0    D 0.5    L 0.0    A 0.3    P 0.7    X 0.9"]))
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == {
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == {
         **DEFAULT_GAME_SCORE_SYSTEM,
         "Z": decimal.Decimal("0.3"),
         "P": decimal.Decimal("0.7"),
@@ -238,7 +238,7 @@ def test_162_keeps_a_value_that_is_already_the_value_of_a_result_as_that_result(
     """
     chessfile = parse(four_players(["162  W 1.0    D 0.5    L 0.0    A 0.0    P 1.0    X 0.5"]))
 
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
 
 
 def test_162_passes_over_a_letter_that_is_not_in_its_table():
@@ -258,7 +258,7 @@ def test_162_passes_over_a_letter_that_is_not_in_its_table():
     chessfile = parse(four_players(["162  W 1.0    D 0.5    L 0.0    F 9.9    H 8.8    Z 7.7"]))
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
 
 
 def test_162_only_sees_a_letter_that_starts_a_nine_character_field():
@@ -277,7 +277,7 @@ def test_162_only_sees_a_letter_that_starts_a_nine_character_field():
     chessfile = parse(four_players(["162  W 1.0    D 0.5    L 0.0   P 0.7"]))
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
 
 
 def test_162_reads_exactly_four_characters_of_points():
@@ -299,7 +299,7 @@ def test_162_reads_exactly_four_characters_of_points():
     chessfile = parse(four_players(["162  W 1.0    D 0.5    L 0.0    P 0.79"]))
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == {
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == {
         **DEFAULT_GAME_SCORE_SYSTEM,
         "P": decimal.Decimal("0.7"),
     }
@@ -323,7 +323,7 @@ def test_362_declares_what_a_team_match_is_worth():
                                  matchpoints=("3.0", "3.0", "0.0", "6.0")))
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["match"] == {
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["match"] == {
         **DEFAULT_MATCH_SCORE_SYSTEM,
         "W": decimal.Decimal("3.0"),
         "D": decimal.Decimal("1.0"),
@@ -343,7 +343,7 @@ def test_362_leaves_the_game_score_system_alone():
     chessfile = parse(four_teams(["362  W 3.0    D 1.0    L 0.0"],
                                  matchpoints=("3.0", "3.0", "0.0", "6.0")))
 
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
 
 
 def test_the_same_team_file_without_362_is_refused():
@@ -387,7 +387,7 @@ def test_362_maps_its_letters_the_same_crosswise_way():
     chessfile = parse(four_teams(["362  W 2.0    D 1.0    L 0.0    A 0.3    P 0.7    X 0.9"]))
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["match"] == {
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["match"] == {
         **DEFAULT_MATCH_SCORE_SYSTEM,
         "Z": decimal.Decimal("0.3"),
         "P": decimal.Decimal("0.7"),
@@ -418,6 +418,6 @@ def test_the_shipped_fixture_round_trips_its_own_162_record():
     record = [line for line in text.split("\n") if line.startswith("162")]
 
     assert chessfile.get_status() == 0
-    assert chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
+    assert chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["game"] == DEFAULT_GAME_SCORE_SYSTEM
     assert record == ["162  W 1.0    D 0.5    L 0.0    A 0.0    P 1.0    X 0.5"]
     assert chessfile.output_trf_gamescore(chessfile.get_tournament(1), "162") == record[0] + "\n"

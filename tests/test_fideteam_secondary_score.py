@@ -80,7 +80,7 @@ def test_art_1_2_1_a_file_that_uses_the_secondary_score_keeps_it_under_a_command
     The command line has priority
     """
     for engine in engines_built_by(monkeypatch, tmp_path, "FIDE_TEAM_TYPEA_MP_GP", ["-m", "fideteam-mp"]):
-        assert engine.tournament["regulations"][0]["scoreSystem"]["secondary"] is None
+        assert engine.tournament["schedule"][0]["scoreSystem"]["secondary"] is None
         assert engine.secondary is False
 
 

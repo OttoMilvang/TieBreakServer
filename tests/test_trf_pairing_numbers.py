@@ -135,7 +135,7 @@ def test_240_names_a_team_in_a_team_tournament():
 def test_record_192_selects_the_declared_team_colour_model(code, model):
     tournament = parse(teams(["192 " + code])).get_tournament(1)
 
-    assert model in tournament["regulations"][0]["pairingSystem"]
+    assert model in tournament["format"]["pairingSystem"]
 
 
 def test_240_in_a_team_tournament_does_not_accept_a_player_number():

@@ -109,7 +109,7 @@ def test_299_for_all_rounds_and_all_competitors_sets_the_score_system():
     lines = two_rounds([points_only_line("+", "2.0", "2.5"),
                         points_only_line("-", "0.0", "1.5")])
     chessfile = parse(lines)
-    scoresystem = chessfile.get_tournament(1)["regulations"][0]["scoreSystem"]["match"]
+    scoresystem = chessfile.get_tournament(1)["schedule"][0]["scoreSystem"]["match"]
 
     assert scoresystem["+"] == decimal.Decimal("2.0")   # forfeit win, match points
     assert scoresystem["+G"] == decimal.Decimal("2.5")  # forfeit win, game points

@@ -203,7 +203,7 @@ def test_a_game_with_no_result_on_either_side_scores_nothing():
 
     assert chessfile.recorded_result(game, "white") is None
     assert chessfile.recorded_result(game, "black") is None
-    scoresystem = tournament["regulations"][0]["scoreSystem"]["game"]
+    scoresystem = tournament["schedule"][0]["scoreSystem"]["game"]
     assert chessfile.get_score(scoresystem, game, "white") == Decimal("0.0")
     assert chessfile.get_score(scoresystem, game, "black") == Decimal("0.0")
 

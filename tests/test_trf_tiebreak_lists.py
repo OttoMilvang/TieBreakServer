@@ -18,7 +18,7 @@ and the whole of what that flag does is prepend the string "PTS":
     def parse_tiebreaks(self, tournament, line, has_pts):
         pts = "" if has_pts else "PTS "
         self.tiebreaks = (pts + line[4:]).replace(",", " ").split(" ")
-        tournament["regulations"][0]["rankOrder"] = self.tiebreaks
+        tournament["format"]["rankOrder"] = self.tiebreaks
 
 That is the difference between the records and it is not a formatting detail. Record 202
 is "the tie-breaks used to break ties", so the points come first by definition and the
@@ -91,16 +91,16 @@ def parse(lines):
 
 def rank_order(records):
     # The list of names as the reader leaves it. compute_tiebreaks() replaces
-    # tournament["regulations"][0]["rankOrder"] with the parsed tie-break definitions once it runs, so the
+    # tournament["format"]["rankOrder"] with the parsed tie-break definitions once it runs, so the
     # names have to be read before that.
-    return parse(buchholz_inverts_the_score(records)).get_tournament(1)["regulations"][0]["rankOrder"]
+    return parse(buchholz_inverts_the_score(records)).get_tournament(1)["format"]["rankOrder"]
 
 
 def ranks(records):
     """Rank every competitor by whatever tie-break list the file declared.
 
     params["tiebreak"] is empty, which is how a caller says "use the tournament's own
-    list": compute_tiebreaks() then takes tournament["regulations"][0]["rankOrder"], which is what record
+    list": compute_tiebreaks() then takes tournament["format"]["rankOrder"], which is what record
     202 or 212 put there. Competitors that cannot be separated share a rank, so two
     players tied at the top are both rank 1 and the next two are rank 3.
     """
@@ -245,7 +245,7 @@ def test_212_wins_over_202_whichever_order_the_file_writes_them_in(records):
 
     parse_file() does not read the file top to bottom. It reads pass 1 into a dictionary
     keyed by record identifier and then walks self.trfrecords, which lists 202 before 212,
-    so 212 is always parsed second and its assignment to tournament["regulations"][0]["rankOrder"] is the
+    so 212 is always parsed second and its assignment to tournament["format"]["rankOrder"] is the
     one that survives. Both records write the whole list, not a part of it, so the first
     one read is discarded entirely -- the "BH" of the 202 record does not appear.
 

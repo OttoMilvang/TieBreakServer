@@ -50,7 +50,7 @@ class pairing_berger(pairing):
         self.gacrux = "gacrux" in pairingsystems
         self.reverse = "reverse" in pairingsystems
 
-        self.maxmeets = tournament.get("maxMeets", 1)
+        self.maxmeets = self.chj.get_parameter(tournament, "maxMeets", default=1)
         ## print("Max meets = ", self.maxmeets, ", numcompetitors = ", self.numcompetitors, ", cycle = ", self.cycle)
         if ((rnd-1)//self.cycle) % 2 == 0:
             self.trans = {"white": "white", "black": "black"}

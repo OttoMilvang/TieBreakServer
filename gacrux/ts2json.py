@@ -34,6 +34,7 @@ class ts2json(chessjson.chessjson):
         self.pcompetitors = {}  # pointer to player section competitors
         self.bcompetitors = {}  # pointer to team competitors via 1st board player
         self.tcompetitors = {}  # pointer to team section competitors
+        self.baku_ga = 0  # Ga value for Baku 2016 acceleration
         self.add_ratinglist("Local", "Local rating")
         self.add_ratinglist("FIDE", "FIDE standard rating")
         self.add_ratinglist("Rapid", "FIDE rapid rating")
@@ -128,15 +129,15 @@ class ts2json(chessjson.chessjson):
                         self.update_tournament_rating(tournament)
                         self.update_tournament_teamcompetitors(tournament)
                         self.update_tournament_random(tournament, self.isteam)
-                        self.add_accelerated(tournament)
+                        self.add_accelerated(tournament, self.baku_ga)
                         if (topcolor := self.get_topcolor(tournament, None)) is not None:
-                            self.put_regulation(tournament, "topColor", topcolor)
+                            self.put_parameter(tournament, "topColor", topcolor)
 
         return
 
     def put_event_regulation(self, event, key, value, rnd=0):
         for tournament in range(len(event["tournaments"])):
-            return self.put_regulation(tournament, key, value, -1 if rnd == 0 else 0)
+            return self.put_parameter(tournament, key, value, -1 if rnd == 0 else 0)
 
     def parse_ts_tournament_attrib(self, attrib):
         # Chief arbiter / deputy / organizer
@@ -211,7 +212,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Federation":
                 self.put_event_regulation(event, "fedetration", value)
             elif key == "StartDate":
-                self.put_event_regulation(event, "startDate", value)
+                self.put_event_regulation(event, "startDate", value)    
             elif key == "EndDate":
                 self.put_event_regulation(event, "endDate", value)
             elif key == "LogoFile":
@@ -308,7 +309,7 @@ class ts2json(chessjson.chessjson):
     # Read tournament (group) in TS file
     #
     def parse_ts_group(self, group, tournamentno):
-        self.scores = scoresystem.scoresystem()
+        self.scores = scoresystem.scoresystem(self)
         tournament = self.add_tournament(tournamentno, False, 0) 
         teamtournament = False
         self.parse_ts_group_attrib(group.attrib, tournament)
@@ -330,12 +331,12 @@ class ts2json(chessjson.chessjson):
             elif child.tag == "Players":
                 self.parse_ts_group_players(child, tournament)
             elif child.tag == "Teams":
-                teamtournament = self.put_regulation(tournament, "teamTournament", True)
+                teamtournament = self.put_parameter(tournament, "teamTournament", True)
                 self.parse_ts_group_teams(child, tournament)
             else:
                 self.print_warning("parse_ts_group tag: " + child.tag + " not matched")
 
-        lscoresystem = self.get_regulation(tournament, "scoreSystem", default={})
+        lscoresystem = self.get_parameter(tournament, "scoreSystem", default={})
         lscoresystem["game"].update(self.scores.fill_default_scoresystem("game"))
         if teamtournament:
             lscoresystem["match"].update(self.scores.fill_default_scoresystem("match"))
@@ -363,8 +364,9 @@ class ts2json(chessjson.chessjson):
             "fideOTitle": "",
         }
         scoresystem_map = self.scores.score
-        info = tournament["regulations"][0]
+        info = tournament["format"]
         other = info["other"] = {}
+        acc = None
         for key, value in attrib.items():
             if key == "Event":
                 tournament["name"] = value
@@ -376,13 +378,13 @@ class ts2json(chessjson.chessjson):
             elif key == "DeputyArbiter":
                 self.parse_ts_arbiter(da, value)
             elif key == "StartDate":
-                info["startDate"] = helpers.parse_date(value)
+                self.put_parameter(tournament, "startDate", helpers.parse_date(value))
             elif key == "EndDate":
-                info["endDate"] = helpers.parse_date(value)
+                self.put_parameter(tournament, "endDate", helpers.parse_date(value))
             elif key == "ActiveRound":
-                tournament["currentRound"] = helpers.parse_int(value)
+                self.put_parameter(tournament, "currentRound", helpers.parse_int(value))
             elif key == "NumRounds":
-                self.put_regulation(tournament, "numRounds", helpers.parse_int(value))
+                self.put_parameter(tournament, "numRounds", helpers.parse_int(value))
             elif key == "LocalRatingCategory":
                 other["localRatingCategory"] = helpers.parse_int(value)
             elif key == "RatingFactorA":
@@ -392,15 +394,15 @@ class ts2json(chessjson.chessjson):
             elif key == "RatingFactorC":
                 other["ratingFactorC"] = helpers.parse_float(value)
             elif key == "MaxMeets":
-                tournament["maxMeets"] = helpers.parse_int(value)
+                self.put_parameter(tournament, "maxMeets", helpers.parse_int(value))
             elif key == "PairingAccellerated":
                 if value == "Y":
-                    tournament["accelerated"] = { "name" : "BAKU2016", "values": []}
+                    acc = self.put_parameter(tournament, "acceleration", "BAKU2016")
             elif key == "AccelleratedLastGaSn":
-                if "accelerated" in tournament:
-                    tournament["bakuGa"] = helpers.parse_int(value)
+                if acc is not None:
+                    self.baku_ga = helpers.parse_int(value)
             elif key == "Pairing":
-                self.put_regulation(tournament, "tournamentType", value)
+                self.put_parameter(tournament, "tournamentType", value)
             elif key == "FirstRatedRound":
                 pass
             elif key == "PointsForWin":
@@ -428,7 +430,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Tie-breakOnStartno":
                 pass
             elif key == "ActiveElo":
-                self.put_regulation(tournament, "ratingList", value)
+                self.put_parameter(tournament, "ratingList", value)
             elif key == "ShowAllTiebreaks":
                 pass
             elif key == "SubmissionIndex":
@@ -454,7 +456,7 @@ class ts2json(chessjson.chessjson):
             elif key == "SeniorFee":
                 pass
             elif key == "NumBoards":
-                self.put_regulation(tournament, "teamSize", helpers.parse_int(value))
+                self.put_parameter(tournament, "teamSize", helpers.parse_int(value))
             elif key == "HomeGuestNaming":
                 pass
             elif key == "Clr":
@@ -519,13 +521,13 @@ class ts2json(chessjson.chessjson):
                         self.print_warning("parse_group_timecontrol tag: " + tc.tag + " not matched")
                 clast["period"] = periodno + 1
                 cround["timeControl"]["periods"].append(clast)
-                tournament["regulations"].append(cround)
+                tournament["schedule"].append(cround)
         if roundno > 0:
             #self.put_regulation(tournament, "timeControl", self.get_regulation(tournament, "timeControl", tournament["regulations"]["rounds"][0]["roundNo"]))
-            tournament["regulations"][0]["timeControl"] = tournament["regulations"][1]["timeControl"] 
+            self.put_parameter(tournament, "timeControl", self.put_parameter(tournament, "timeControl", roundno))
             desc = ""
             sep = ""
-            timecontrol = self.get_regulation(tournament, "timeControl")
+            timecontrol = self.get_parameter(tournament, "timeControl", roundno)
             for period in timecontrol["periods"]:
                 desc = sep + str(period["baseTime"]) + "min/" +(str(period["moves"]) if period["moves"] > 0 else "all")
                 if period["increment"] > 0: 
@@ -586,9 +588,9 @@ class ts2json(chessjson.chessjson):
                 name += "/F"
             grouporder.append(name)
         if ordertype == "TieBreaksBy":
-            self.put_regulation(tournament, "rankOrder", grouporder)
-        if ordertype == "PairingGroupBy" and self.get_regulation(tournament, "teamTournament") and len(grouporder) > 0:
-            scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
+            self.put_parameter(tournament, "rankOrder", grouporder)
+        if ordertype == "PairingGroupBy" and self.get_parameter(tournament, "teamTournament") and len(grouporder) > 0:
+            scoresystem = self.get_parameter(tournament, "scoreSystem", default={})
             scoresystem["primary"] = "match" if grouporder[0] == "Points" else "game"
         return
 
@@ -636,8 +638,8 @@ class ts2json(chessjson.chessjson):
     def update_tournament_rating(self, tournament):
         cround = None
         roundno = 0
-        ratinglist = tournament["ratingList"]
-        for tround in tournament["regulations"]:
+        ratinglist = self.get_parameter(tournament, "ratingList")
+        for tround in tournament["schedule"]:
             if (
                 tround["roundNo"] <= tournament["currentRound"]
                 and tround["roundNo"] > roundno
@@ -655,7 +657,7 @@ class ts2json(chessjson.chessjson):
             player["rating"] = ratingentry[0] if ratingentry else None
         
     def update_tournament_teamcompetitors(self, tournament):
-        if not self.get_regulation(tournament, "teamTournament"):
+        if not self.get_parameter(tournament, "teamTournament"):
             return
         current = self.current_id
         matchlist =  tournament["matchList"]
@@ -950,25 +952,24 @@ class ts2json(chessjson.chessjson):
             self.tcompetitors[competitor["teamName"]]["cplayers"].append(competitor)
             competitor.pop("teamName", None)
 
-    def add_accelerated(self, tournament):
-        if tournament.get("accelerated", {}).get("name", "") == "BAKU2016":
+    def add_accelerated(self, tournament, baku_ga):
+        if self.get_parameter(tournament, "acceleration", default="") == "BAKU2016":
+            if "accelerated" not in tournament:
+                tournament["accelerated"] = []
             acc = tournament["accelerated"]
-            bakuga = acc["bakuGa"]
-            numrounds = self.get_regulation(tournament, "numRounds")
+            numrounds = self.get_parameter(tournament, "numRounds")
             accDrounds = (numrounds + 1)//2
             accWrounds = (accDrounds + 1)//2
-            scoresystem = self.get_regulation(tournament, "scoreSystem", default={})
+            scoresystem = self.get_parameter(tournament, "scoreSystem", default={})
             for (res, start, stop) in [("W", 1, accWrounds), ("D", accWrounds+1, accDrounds)]:
                 gamepoints = scoresystem["game"][res]
                 value = {
                     "matchPoints": scoresystem["match"].get(res, gamepoints),
                     "gamePoints": gamepoints,
-                    "firstRound": start,
-                    "lastRound": stop,
-                    "firstCompetitor": 1,
-                    "lastCompetitor": bakuga,
+                    "rounds": {"first": start, "last": stop},
+                    "competitors": {"first": 1, "last": baku_ga},
                 }
-                tournament["accelerated"]["values"].append(value)
+                acc.append(value)
 
     
 

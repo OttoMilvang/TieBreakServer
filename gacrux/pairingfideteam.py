@@ -154,7 +154,7 @@ class pairing_fideteam(pairing):
         # Pairing round one does not award bye points. Later rounds need the board
         # count to score any existing byes correctly.
         super().__init__(tournament, rnd, params)
-        teamsize = self.chj.get_regulation(tournament, "teamSize", default=0)
+        teamsize = self.chj.get_parameter(tournament, "teamSize", default=0)
         if teamsize < 0 or (rnd > 1 and teamsize == 0):
             raise GacruxInputError(
                 "team board count is unknown; give it in record 352 (TRF) or teamSize"
@@ -163,8 +163,8 @@ class pairing_fideteam(pairing):
         self.rules = self.FIDETEAM_RULES[0]
         pairingsystem = params.get("methodList", [])
         if len(pairingsystem) == 0:
-            pairingsystem = self.chj.get_regulation(tournament, "pairingSystem", default=[])
-        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+            pairingsystem = self.chj.get_parameter(tournament, "pairingSystem", default=[])
+        scoresystem = self.chj.get_parameter(tournament, "scoreSystem", default={})
 
         self.numrounds = self.chj.get_numrounds(tournament)
 
@@ -182,7 +182,7 @@ class pairing_fideteam(pairing):
         # last round. Only record 142 (or -N) says how long the event is; without it
         # trf2json takes the last round played, so every round asked for looks like one of
         # the last two. Such a round is refused, for every colour model.
-        if self.chj.get_regulation(tournament, "numRounds", default=0) == 0 and rnd > self.numrounds - 2:
+        if self.chj.get_parameter(tournament, "numRounds", default=0) == 0 and rnd > self.numrounds - 2:
             raise GacruxInputError(
                 "round " + str(rnd) + " of a team tournament whose length is not declared:"
                 + " the file has no record 142, so the " + str(self.numrounds) + " round(s)"
@@ -221,7 +221,7 @@ class pairing_fideteam(pairing):
         # C.04.7 art. 1.4.4 - the Baku acceleration cannot be used when game points are
         # the primary score.
         accelerated = tournament.get("accelerated", None)
-        if accelerated is not None and len(accelerated.get("values", [])) > 0:
+        if accelerated is not None and len(accelerated) > 0:
             if scoresystem.get("primary", "match")[0] == "g":
                 raise GacruxInputError(
                     "the primary score is game points and the tournament is accelerated,"
@@ -768,7 +768,7 @@ class pairing_fideteam(pairing):
     """
 
     def get_topcolor(self, tournament, defcolor):
-        topcolor = self.chj.get_regulation(tournament, "topColor")
+        topcolor = self.chj.get_parameter(tournament, "topColor")
         if topcolor is not None and topcolor == topcolor.upper():
             return topcolor.lower()
         tpn = self.tpn_of_the_field(tournament)

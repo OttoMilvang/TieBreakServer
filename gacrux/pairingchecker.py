@@ -424,7 +424,7 @@ class pairingchecker(commonmain):
 
             # update game scores
             competitors = {comp["cid"]: comp for comp in tournament["competitors"]}
-            scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})        
+            scoresystem = self.chj.get_parameter(tournament, "scoreSystem", default={})        
             for game in [game for game in tournament["gameList"] if game["round"] == result["round"]]:
                 for color in ["white", "black"]:
                     if game[color] is not None and game[color]["cid"] > 0:
@@ -573,7 +573,7 @@ class pairingchecker(commonmain):
                         lastround = currentround
                 if lastround > numrounds:
                     self.error(504, "Number of rounds = " + str(numrounds) + ", can't pair round " + str(lastround))
-                pairingfromfile = self.chj.get_regulation(tournament, "pairingSystem", default=[])                    
+                pairingfromfile = self.chj.get_parameter(tournament, "pairingSystem", default=[])                    
                 pairingsystems = list(set(pairingfromfile) & set(self.method))
                 if len(pairingsystems) != 1:
                     self.error(510, "Method '" + "-".join(pairingfromfile) + "' not implemented")

@@ -129,12 +129,8 @@ class pairing:
         self.numcompetitors = len(tournament["competitors"])
         self.experimental = params.get("experimental", None)
         self.verbose = params.get("verbose", None)
-        numrounds =max(tournament.get("numRounds", 0), tournament.get("currentRound", 0))
-        numrounds = max(
-            self.chj.get_regulation(tournament, "numRounds", default=0), 
-            tournament.get("currentRound", 0)
-            )
-        self.nummeets = int((rnd-1) * tournament.get("maxMeets", 1) / numrounds) + 1 if numrounds > 0 else 1
+        numrounds = self.chj.get_numrounds(tournament)
+        self.nummeets = int((rnd-1) * self.chj.get_parameter(tournament, "maxMeets", default=1) / numrounds) + 1 if numrounds > 0 else 1
         # self.rank names the field that orders the competitors, and so - through
         # crosstable.list_edges - their pairing numbers. It is set before get_topcolor,
         # which needs it in the team system: C.04.6 art. 4.3.1 ties the initial-colour to
@@ -147,7 +143,7 @@ class pairing:
         self.showtime = "time" in self.experimental
 
     def get_topcolor(self, tournament, defcolor):
-        if (topcolor := self.chj.get_regulation(tournament, "topColor")) is not None:
+        if (topcolor := self.chj.get_parameter(tournament, "topColor")) is not None:
             return topcolor.lower()
         return self.draw_topcolor(defcolor)
 

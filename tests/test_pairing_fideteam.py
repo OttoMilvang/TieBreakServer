@@ -76,20 +76,22 @@ class event:
             "competitors": [],
             "gameList": [],
             "matchList": [],
-            "regulations": [{
+            "format": {
                 "tournamentType": "Team-Swiss",
-                "numRounds": numrounds,
                 "teamTournament": True,
+                "numRounds": numrounds,
                 "teamSize": teamsize,
                 "rankOrder": ["PTS"],
                 "pairingSystem": pairingsystem,
+            },
+            "schedule": [{
                 "scoreSystem": scoresystem,
             }]
         }
         if topcolor is not None:
             # A record 152 states the drawing of lots of art. 4.1. topcolor=None is a file
             # that does not, which the engine has to read back out of the round played.
-            self.tournament["regulations"][0]["topColor"] = topcolor
+            self.tournament["format"]["topColor"] = topcolor
         for team in range(1, numteams + 1):
             self.tournament["competitors"].append(
                 {
@@ -295,7 +297,7 @@ def test_art_1_1_3_an_absent_team_does_not_shift_the_colours_of_the_others():
     """
     tournament = event(5, 5)
     tournament.absent(1)
-    tournament.tournament["regulations"][0]["topColor"] = "w"
+    tournament.tournament["format"]["topColor"] = "w"
     assert tournament.pair(1) == [(4, 2), (3, 5)]
 
 
@@ -503,12 +505,12 @@ def colour_model_engine(tokens, code):
     "code" - the two places art. 1.7's model can reach the engine from."""
     tournament = event(4, 5)
     if len(tokens) > 0:
-        tournament.tournament["regulations"][0]["pairingSystem"] = ["fideteam"] + list(tokens)
+        tournament.tournament["format"]["pairingSystem"] = ["fideteam"] + list(tokens)
     else:
         trf = trf2json.trf2json()
         code192 = trf.code192
-        tournament.tournament["regulations"][0]["pairingSystem"] = code192.get(code, {}).get("pairingSystem", [])
-    tournament.tournament["regulations"][0].update({"typeOfTournament": code})
+        tournament.tournament["format"]["pairingSystem"] = code192.get(code, {}).get("pairingSystem", [])
+    tournament.tournament["format"].update({"typeOfTournament": code})
     return tournament.engine(1)
 
 
@@ -658,7 +660,7 @@ def test_art_2_1_1_c1_is_absolute_and_allows_one_meeting():
     up, the field being even), so [C1] is the only criterion that can decide anything.
     """
     tournament = event(2, 2)
-    tournament.tournament["maxMeets"] = 2       # -K 2, or a "double" in the method list
+    tournament.tournament["format"]["maxMeets"] = 2       # -K 2, or a "double" in the method list
     tournament.match(1, 1, 2, ["W", "L"])
     engine = tournament.engine(2)
     assert engine.nummeets == 1
@@ -888,16 +890,13 @@ def test_art_3_4_2_the_bye_is_chosen_on_the_pairing_score_under_baku():
     teams on 1 point (art. 3.4.4), team 5.
     """
     tournament = event(5, 3)
-    tournament.tournament["accelerated"] = {
-        "name": "BAKU2016",
-        "values": [{
+    tournament.tournament["format"]["acceleration"] = "BAKU2016"
+    tournament.tournament["accelerated"] = [{
             "matchPoints": decimal.Decimal("2.0"),
             "gamePoints": decimal.Decimal("1.0"),
-            "firstRound": 1,
-            "lastRound": 3,
-            "firstCompetitor": 1, "lastCompetitor": 1,
-        }],
-    }
+            "rounds": { "first": 1, "last": 3 },
+            "competitors": { "first": 1, "last": 1 },
+        }]
     for team in range(2, 6):
         tournament.halfpointbye(1, team)
 
@@ -962,9 +961,9 @@ def test_art_3_4_1_the_bye_must_leave_a_legal_pairing():
     """
     tournament = event(5, 5)
     tournament.tournament["prohibited"] = [
-        {"firstRound": 1, "lastRound": 5, "competitors": [1, 2]},
-        {"firstRound": 1, "lastRound": 5, "competitors": [2, 4]},
-        {"firstRound": 1, "lastRound": 5, "competitors": [3, 4]},
+        {"rounds": {"first": 1, "last": 5}, "competitors": {"list": [1, 2]}},  # 1-2 may not meet
+        {"rounds": {"first": 1, "last": 5}, "competitors": {"list": [2, 4]}},
+        {"rounds": {"first": 1, "last": 5}, "competitors": {"list": [3, 4]}},
     ]
     tournament.match(1, 1, 4, ["W", "W"])       # 1 beats 4
     tournament.match(1, 2, 5, ["W", "W"])       # 2 beats 5      (3 is not paired)
@@ -1270,7 +1269,7 @@ def test_art_2_3_4_c7_cannot_be_evaluated_without_a_round_count():
     refused instead, naming the record, the flag and the article.
     """
     tournament = c7_tournament(2)
-    tournament.tournament["regulations"][0]["numRounds"] = 0
+    tournament.tournament["format"]["numRounds"] = 0
     with pytest.raises(GacruxInputError) as excinfo:
         tournament.engine(3)
     message = str(excinfo.value)
@@ -1846,9 +1845,9 @@ def test_art_4_3_1_the_initial_colour_and_the_parity_of_the_tpn():
     pairs are 1-5 (1 is odd: White), 6-2 (2 is even: Black), 3-7 (odd: White), 8-4 (even).
     """
     tournament = event(8, 5)
-    tournament.tournament["regulations"][0]["topColor"] = "w"
+    tournament.tournament["format"]["topColor"] = "w"
     assert tournament.pair(1) == [(1, 5), (6, 2), (3, 7), (8, 4)]
-    tournament.tournament["regulations"][0]["topColor"] = "b"
+    tournament.tournament["format"]["topColor"] = "b"
     assert tournament.pair(1) == [(5, 1), (2, 6), (7, 3), (4, 8)]
 
 
@@ -1876,7 +1875,7 @@ def test_art_4_1_the_drawn_initial_colour_is_recovered_through_art_4_3_1():
     tournament.pab(1, 1)
     tournament.match(1, 2, 3, ["W", "L"])
     tournament.match(1, 4, 5, ["W", "L"])
-    assert "topColor" not in tournament.tournament["regulations"][0]
+    assert "topColor" not in tournament.tournament["format"]
     assert tournament.engine(2).topcolor == "b"
 
     # and the same file with the colours of the match the other way round recovers White:
@@ -1944,13 +1943,12 @@ def test_art_4_2_1_the_first_team_is_the_standings_score_not_the_pairing_score()
     which team that is, is the whole question.
     """
     tournament = event(4, 5)
-    tournament.tournament["accelerated"] = {
-        "name": "Acc",
-        "values": [
-            {"matchPoints": decimal.Decimal("2.0"), "gamePoints": decimal.Decimal("2.0"),
-             "firstRound": 1, "lastRound": 3, "firstCompetitor": 1, "lastCompetitor": 2},
-        ],
-    }
+    tournament.tournament["accelerated"] = [{
+            "matchPoints": decimal.Decimal("2.0"), 
+            "gamePoints": decimal.Decimal("2.0"),
+            "rounds": {"first": 1, "last": 3}, 
+            "competitors": {"first": 1, "last": 2}},
+        ]
     tournament.match(1, 1, 2, ["W", "L"])       # drawn: one match point each
     tournament.match(1, 3, 4, ["W", "W"])       # 3 beats 4: two match points
     engine = tournament.engine(2)
@@ -1983,7 +1981,7 @@ def test_art_4_2_2_the_secondary_score_and_the_rules_that_switch_it_off():
     decides and the first-team is the smaller TPN (team 2).
     """
     tournament = event(4, 5, primary="match", secondary="game")
-    tournament.tournament["regulations"][0]["pairingSystem"] = ["fideteam", "typea", "mp+gp"]
+    tournament.tournament["format"]["pairingSystem"] = ["fideteam", "typea", "mp+gp"]
     tournament.match(1, 2, 4, ["W", "D"])       # team 2: 1.5 game points, 2 match points
     tournament.match(1, 3, 1, ["W", "W"])       # team 3: 2.0 game points, 2 match points
     engine = tournament.engine(2)
@@ -1995,7 +1993,7 @@ def test_art_4_2_2_the_secondary_score_and_the_rules_that_switch_it_off():
     assert engine.first_team(three, two) is True
 
     noscondary = event(4, 5, primary="match")   # FIDE_TEAM_TYPEA_MP: no secondary score
-    noscondary.tournament["regulations"][0]["pairingSystem"] = ["fideteam", "typea", "mp"]
+    noscondary.tournament["format"]["pairingSystem"] = ["fideteam", "typea", "mp"]
     noscondary.match(1, 2, 4, ["W", "D"])
     noscondary.match(1, 3, 1, ["W", "W"])
     engine = noscondary.engine(2)
@@ -2053,8 +2051,8 @@ def test_art_1_2_2_naming_the_primary_score_does_not_switch_the_secondary_off():
     tournament = event(4, 5)
     # -m fideteam-mp, as commonmain builds it: the method list becomes the pairing system,
     # and the score token in it becomes the primary score.
-    tournament.tournament["regulations"][0]["pairingSystem"] = ["fideteam", "typea", "mp"]
-    tournament.tournament["regulations"][0]["scoreSystem"].update({"primary": "mp", "secondary": None})
+    tournament.tournament["format"]["pairingSystem"] = ["fideteam", "typea", "mp"]
+    tournament.tournament["schedule"][0]["scoreSystem"].update({"primary": "mp", "secondary": None})
     tournament.match(1, 2, 4, ["W", "D"])       # team 2: 1.5 game points, 2 match points
     tournament.match(1, 3, 1, ["W", "W"])       # team 3: 2.0 game points, 2 match points
     engine = tournament.engine(2)
@@ -2096,8 +2094,8 @@ def test_art_1_2_1_a_command_line_primary_keeps_the_files_secondary_answer():
     # and the engine, on the tournament commonmain builds from a FIDE_TEAM_TYPEA_MP file
     # read with -m fideteam-mp
     tournament = event(4, 5, primary="match")
-    tournament.tournament["regulations"][0]["pairingSystem"] = ["fideteam", "mp"]
-    tournament.tournament["regulations"][0]["scoreSystem"]["primary"] = "mp"
+    tournament.tournament["format"]["pairingSystem"] = ["fideteam", "mp"]
+    tournament.tournament["schedule"][0]["scoreSystem"]["primary"] = "mp"
     tournament.match(1, 2, 4, ["W", "D"])       # team 2: 1.5 game points, 2 match points
     tournament.match(1, 3, 1, ["W", "W"])       # team 3: 2.0 game points, 2 match points
     engine = tournament.engine(2)
@@ -2156,7 +2154,7 @@ def nocolor_file_pairs(rnd, pairingsystem=None):
     and its pairing as (white team, black team, the art. 4.3 rule)."""
     tournament = nocolor_file()
     if pairingsystem is not None:
-        tournament["regulations"][0]["pairingSystem"] = pairingsystem
+        tournament["format"]["pairingSystem"] = pairingsystem
     engine = pairing_fideteam(tournament, rnd, {"experimental": [], "verbose": 0, "rank": False, "top_color": "w"})
     roundpairing = engine.compute_pairing(False)
     return (engine, sorted(
@@ -2400,8 +2398,8 @@ def test_art_1_2_match_points_and_game_points_pair_differently():
     """
     matchpoints = event(6, 5, primary="match")
     gamepoints = event(6, 5, primary="game")
-    matchpoints.tournament["regulations"][0]["pairingSystem"] = ["fideteam", "typea", "mp+gp"]
-    gamepoints.tournament["regulations"][0]["pairingSystem"] = ["fideteam", "typea", "gp+mp"]
+    matchpoints.tournament["format"]["pairingSystem"] = ["fideteam", "typea", "mp+gp"]
+    gamepoints.tournament["format"]["pairingSystem"] = ["fideteam", "typea", "gp+mp"]
     for tournament in (matchpoints, gamepoints):
         tournament.match(1, 1, 4, ["W", "W"])       # 1: 2 mp, 2.0 gp   4: 0 mp, 0.0 gp
         tournament.match(1, 2, 5, ["W", "D"])       # 2: 2 mp, 1.5 gp   5: 0 mp, 0.5 gp

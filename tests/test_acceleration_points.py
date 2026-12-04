@@ -11,25 +11,33 @@ from gacrux.tournamentgenerator import tournamentgenerator
 def test_ts2json_acceleration_uses_points():
     reader = ts2json.ts2json()
     tournament = {
-        "regulations": [{
-        "numRounds": 9,
+        "format": {
+          "numRounds": 9,
+          "tournamentType": "Swiss",
+          "acceleration": "BAKU2016",
+        },
+        "schedule": [{
         "scoreSystem": {
             "match": {"W": Decimal("3.0"), "D": Decimal("1.0")},
             "game": {"W": Decimal("1.0"), "D": Decimal("0.5")},
         },
         }],
-        "accelerated": {"name": "BAKU2016", "bakuGa": 20, "values": []},
+        "accelerated": [],
     }
 
-    reader.add_accelerated(tournament)
+    reader.add_accelerated(tournament, 20)
 
-    assert tournament["accelerated"]["values"][0] == {
+    assert tournament["accelerated"][0] == {
         "matchPoints": Decimal("3.0"),
         "gamePoints": Decimal("1.0"),
-        "firstRound": 1,
-        "lastRound": 3,
-        "firstCompetitor": 1,
-        "lastCompetitor": 20,
+        "rounds": {
+            "first": 1,
+            "last": 3
+        },
+        "competitors": {
+            "first": 1,
+            "last": 20
+        }
     }
 
 
@@ -46,17 +54,17 @@ def test_do_pairing_stores_acceleration_as_points(monkeypatch):
     monkeypatch.setattr(runner, "compute_pairing", lambda engine, params: {"checker": []})
     monkeypatch.setattr(runner.statistics, "has_bye", lambda: "")
     tournament = chessjson.chessjson().add_tournament(1, False, 9)
-    tournament["accelerated"] = {"name": "BAKU2016", "values": []}
+    tournament["format"]["acceleration"] = "BAKU2016"
+    tournament["accelerated"] = []
     tournament["competitors"] = [
         {"cid": cid, "present": True, "gamePoints": Decimal("0.0")}
         for cid in range(1, 5)
     ]
 
     runner.do_pairing(chessjson.chessjson(), tournament, 1)
-
-    assert tournament["accelerated"]["values"][0]["matchPoints"] == Decimal("2.0")
-    assert tournament["accelerated"]["values"][0]["gamePoints"] == Decimal("1.0")
-    assert "matchResult" not in tournament["accelerated"]["values"][0]
+    assert tournament["accelerated"][0]["matchPoints"] == Decimal("2.0")
+    assert tournament["accelerated"][0]["gamePoints"] == Decimal("1.0")
+    assert "matchResult" not in tournament["accelerated"][0]
 
 
 def test_team_secondary_acceleration_uses_game_points():
@@ -67,19 +75,22 @@ def test_team_secondary_acceleration_uses_game_points():
     point, not the two virtual match points.
     """
     engine = object.__new__(tiebreak)
-    engine.accelerated = {
-        "values": [
+    engine.accelerated = [
             {
                 "matchPoints": Decimal("2.0"),
                 "gamePoints": Decimal("1.0"),
-                "firstRound": 1,
-                "lastRound": 3,
-                "firstCompetitor": 1,
-                "lastCompetitor": 2,
+                "rounds": {
+                    "first": 1,
+                    "last": 3
+                },
+                "competitors": {
+                    "first": 1,
+                    "last": 2
+                }
             }
         ]
-    }
+    
 
-    assert engine.get_accelerated("mpoints_", 1, 1) == Decimal("2.0")
-    assert engine.get_accelerated("gpoints_", 1, 1) == Decimal("1.0")
-    assert engine.get_accelerated("points_", 1, 1) == Decimal("1.0")
+    assert engine.get_accelerated("mpoints_", 1, 1, 9) == Decimal("2.0")
+    assert engine.get_accelerated("gpoints_", 1, 1, 9) == Decimal("1.0")
+    assert engine.get_accelerated("points_", 1, 1, 9) == Decimal("1.0")

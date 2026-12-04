@@ -21,14 +21,21 @@ def team_tournament(primary):
         "competitors": [],
         "gameList": [],
         "matchList": [],
-        "accelerated": {"firstRound": 0, "lastRound": 0, "values": []},
-        "regulations": [{
+        "format": {
+            "teamSize": 2,
             "numRounds": 0,
             "teamTournament": True,
             "tournamentType": "SWISS",
-            "scoreSystem": {"game": game, "match": match, "primary": primary},
-            "teamSize": 2,    
-        }]
+
+        },
+        "schedule": [{
+            "scoreSystem": {
+                "game": game,
+                "match": match,
+                "primary": primary,
+            }
+        }],
+        "accelerated": [],
     }
 
 

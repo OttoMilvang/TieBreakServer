@@ -118,7 +118,7 @@ def test_a_null_start_date_selects_the_fallback_rather_than_raising():
     same state as an absent record and takes the same documented fallback, the newest rules.
     """
     tournament = tournament_dated("042 2026-02-28")
-    tournament["regulations"][0]["startDate"] = None
+    tournament["schedule"][0]["startDate"] = None
 
     assert selected_rules(tournament) == RULES_2026
 

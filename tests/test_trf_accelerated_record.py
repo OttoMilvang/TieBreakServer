@@ -33,13 +33,13 @@ def written_250_lines(chessfile):
 
 
 def test_record_250_is_read_as_point_values():
-    values = read([RECORD_250]).get_tournament(1)["accelerated"]["values"]
+    values = read([RECORD_250]).get_tournament(1)["accelerated"]
 
     assert len(values) == 1
     assert values[0]["matchPoints"] == Decimal("1.0")
     assert values[0]["gamePoints"] == Decimal("1.0")
-    assert values[0]["firstRound"] == 1 and values[0]["lastRound"] == 1
-    assert values[0]["firstCompetitor"] == 1 and values[0]["lastCompetitor"] == 4
+    assert values[0]["rounds"]["first"] == 1 and values[0]["rounds"]["last"] == 1
+    assert values[0]["competitors"]["first"] == 1 and values[0]["competitors"]["last"] == 4
 
 
 def test_a_record_250_survives_being_written_back_out():

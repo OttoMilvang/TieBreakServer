@@ -96,8 +96,8 @@ class crosstable:
 
     def compute_tiebreak(self, tournament, rnd):
         tb = tiebreak(tournament, rnd - 1, None)
-        teamtournament = self.chj.get_regulation(tournament, "teamTournament", default=False)
-        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+        teamtournament = self.chj.get_parameter(tournament, "teamTournament", default=False)
+        scoresystem = self.chj.get_parameter(tournament, "scoreSystem", default={})
         if teamtournament and "primary" in scoresystem:
             tb.set_primaryscore(scoresystem["primary"])
         tblist = ["PTS", "ACC", "ACC/X", "RFP", "NUM", "RIP", "COD", "CSQ", self.floatrule(), "TOP", "PTS/X"]
@@ -148,9 +148,9 @@ class crosstable:
             opponents[i] = [None] * (size + 1)
 
             competitors[0]["rfp"] ^= competitors[i]["rfp"]
+        competitors[0]["acc"] = min(min([c["acc"] for c in competitors if c["rfp"]]) - Decimal("1.0"), competitors[0]["acc"])
         self.level2score = acc = sorted(set([c["acc"] for c in competitors if c["rfp"] or c["cid"] == 0]))
         self.score2level = score2level = {acc[i]: i for i in range(len(acc))}
-
 
         # update scorelevel
         competitors[0]["scorelevel"] = 0
@@ -171,8 +171,12 @@ class crosstable:
                 opponents[j][i] = opponents[i][j] = self.create_edge(a, b, bhasmet)
 
         for elem in prohibited:
-            if  elem["firstRound"] <= self.rnd <= elem["lastRound"]:
-                for c1, c2 in list(combinations(elem["competitors"], 2)):
+            rfirst = elem["rounds"].get("first", self.numrounds+1)
+            rlast = elem["rounds"].get("last", self.numrounds)
+            rlist = elem["rounds"].get("list", [])
+            if  rfirst <= self.rnd <= rlast or self.rnd in rlist:
+                clist = elem["competitors"].get("list", [])
+                for c1, c2 in list(combinations(clist, 2)):
                     opponent = opponents[c1][c2]
                     opponent["canmeet"] = opponent["qc"] = False
                     

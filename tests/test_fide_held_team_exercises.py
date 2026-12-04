@@ -57,12 +57,14 @@ def held_team_tournament():
     tournament = {
         "tournamentNo": 1,
         "currentRound": 7,
-        "regulations": [{
+        "format": {
             "tournamentType": "Team-Swiss",
             "teamTournament": True,
             "numRounds": 7,
             "teamSize": 4,
             "rankOrder": ["PTS"],
+        },
+        "schedule": [{
             "scoreSystem": {
                 "game": dict(GAME_SCORE),
                 "match": dict(MATCH_SCORE),

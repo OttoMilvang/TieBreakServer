@@ -210,7 +210,7 @@ def format_down(c, pcmps, bsn):
 
 
 def format_name(profile):
-    if "fideName" in profile and profile["fideName"].find(",") > 0:
+    if "fideName" in profile: # and profile["fideName"].find(",") > 0:
         # if "fideName" in profile and len(profile["fideName"]) > 0:
         name = profile["fideName"]
     elif len(profile["lastName"]) > 0 and len(profile["firstName"]) > 0:
@@ -308,7 +308,7 @@ def rating_lbfn(fide, nrs):
 
 
 def rating_other(fide, nrs):
-    return 0
+    return None
 
 
 def query_yes_no(question, default="yes"):

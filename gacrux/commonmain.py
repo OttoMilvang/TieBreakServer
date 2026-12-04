@@ -129,6 +129,10 @@ class commonmain:
         else:
             self.params = params = vars(parser.parse_known_args())
         # print(params)
+        # JCH (Json Chess file) is the documented name of the JSON event format
+        for key in ["input_format", "output_format"]:
+            if isinstance(params.get(key), str) and params[key].upper() in ["JCH", "JSON"]:
+                params[key] = "JSON"
         self.resultjson["options"] = self.params
 
 
@@ -323,29 +327,32 @@ class commonmain:
             tournament = self.chj.get_tournament(self.tournamentno)
             methodlist = params["methodlist"] = [item for sublist in [ s.lower().split("-") for s in params.get("method", [""])] for item in sublist]
             if len(methodlist) > 0:
-                self.chj.put_regulation(tournament, "pairingSystem", methodlist)
-            if self.chj.get_regulation(tournament, "pairingSystem") is None:
-                teamtournament = self.chj.get_regulation(tournament, "teamTournament", default=False)
-                self.chj.put_regulation(tournament, "pairingSystem", ["fideteam"] if teamtournament else ["dutch"])
-            methodlist = self.chj.get_regulation(tournament, "pairingSystem")
+                self.chj.put_parameter(tournament, "pairingSystem", methodlist)
+            if self.chj.get_parameter(tournament, "pairingSystem") is None:
+                teamtournament = self.chj.get_parameter(tournament, "teamTournament", default=False)
+                self.chj.put_parameter(tournament, "pairingSystem", ["fideteam"] if teamtournament else ["dutch"])
+            methodlist = self.chj.get_parameter(tournament, "pairingSystem")
 
             primary = [arg for arg in methodlist if arg in ["mp", "gp", "match", "game"]]
             if len(primary) > 0:
-                self.chj.get_regulation(tournament, "scoreSystem", default={})["primary"] = primary[0]
+                self.chj.get_parameter(tournament, "scoreSystem", default={})["primary"] = primary[0]
 
-            tournament["maxMeets"] = max(1, int(self.params.get("maxmeets", "1")), tournament.get("maxMeets", 1))
+            self.chj.put_parameter(tournament, "maxMeets", 
+                                   max(1, int(self.params.get("maxmeets", "1")), 
+                                       self.chj.get_parameter(tournament, "maxMeets", default=1)))
             if "double" in methodlist:
-                tournament["maxMeets"] = max(2, tournament["maxMeets"])
+                self.chj.put_parameter(tournament, "maxMeets", 
+                                       max(2, self.chj.get_parameter(tournament, "maxMeets", default=1)))
 
             if params.get("number_of_rounds", 0) > 0:
-                self.chj.put_regulation(tournament, "numRounds", params["number_of_rounds"])
+                self.chj.put_parameter(tournament, "numRounds", params["number_of_rounds"])
                 # A command-line round count is an explicit schedule, just like
                 # record 142, so the rules that need to know which round is the last one may read it.
             if "berger" in methodlist:
                 numrounds = ((len(tournament["competitors"]) + 1) // 2 ) * 2 - 1
                 if "double" in methodlist:
                     numrounds = numrounds * 2
-                self.chj.put_regulation(tournament, "numRounds",  max(self.chj.get_numrounds(tournament), numrounds))
+                self.chj.put_parameter(tournament, "numRounds",  max(self.chj.get_numrounds(tournament), numrounds))
 
     def report_fault(self, code, txt):
         """Record one status for a fault, on both the chess file and the result object.

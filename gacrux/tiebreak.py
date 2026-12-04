@@ -143,7 +143,7 @@ class tiebreak:
             "BBE":   {"name": "BBE",   "func": self.compute_top_bottom_board,            "rev": False, "flag": ""   ,"desc": "Board count"},
             "SSSC":  {"name": "SSSC",  "func": self.compute_score_strength_combination,  "rev": True , "flag": "PKF","desc": "Score strength combination"},
             "STD":   {"name": "STD",   "func": self.compute_std,                         "rev": True , "flag": ""   ,"desc": "Stanard score system"},
-            "ACC":   {"name": "ACC",   "func": self.compute_acc,                         "rev": True , "flag": ""   ,"desc": "Points + accellerated points"},
+            "ACC":   {"name": "ACC",   "func": self.compute_acc,                         "rev": True , "flag": ""   ,"desc": "Points + accelerated points"},
             "FLT":   {"name": "FLT",   "func": self.compute_flt_dutch,                   "rev": True , "flag": ""   ,"desc": "Float (8=df 4=uf in prev round, 2=df 1=uf in 2 rounds before)"},
             "FLTD":  {"name": "FLT",   "func": self.compute_flt_dutch,                   "rev": True , "flag": ""   ,"desc": "Float (8=df 4=uf in prev round, 2=df 1=uf in 2 rounds before)"},
             "FLTFT": {"name": "FLT",   "func": self.compute_flt_team,                    "rev": True , "flag": ""   ,"desc": "Float (2=df 1=uf in 2 rounds before)"},
@@ -165,14 +165,14 @@ class tiebreak:
             if params.get("swiss", False):
                 params["is_rr"] = False
 
-        self.isteam = self.chj.get_regulation(tournament, "teamTournament", default=False)
-        self.teamsize = self.chj.get_regulation(tournament, "teamSize", default=1)
+        self.isteam = self.chj.get_parameter(tournament, "teamTournament", default=False)
+        self.teamsize = self.chj.get_parameter(tournament, "teamSize", default=1)
         chessevent.update_tournament_random(tournament, self.isteam)
         self.rounds = self.chj.get_numrounds(tournament)
         self.currentround = currentround if currentround >= 0 else self.rounds
         self.maxboard = 0
         self.lastplayedround = 0
-        self.scoresystem = scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+        self.scoresystem = scoresystem = self.chj.get_parameter(tournament, "scoreSystem", default={})
         self.primaryscore = None  # use default
         declared_primary = self.scoresystem.get("primary") if self.isteam else None
         if declared_primary is not None:
@@ -204,7 +204,7 @@ class tiebreak:
         self.rankorder = list(self.cmps.values())
 
         # find tournament type
-        tt = self.chj.get_regulation(tournament, "tournamentType", default="").upper()
+        tt = self.chj.get_parameter(tournament, "tournamentType", default="").upper()
         self.rr = params["is_rr"] if params is not None and "is_rr" in params else False
         if self.rr is None:
             if tt.find("SWISS") >= 0:
@@ -232,7 +232,7 @@ class tiebreak:
         it) and for anything that is not an ISO date, because a date the engine cannot
         read is one it must not guess at.
         """
-        startdate = self.chj.get_regulation(tm, "startDate")
+        startdate = self.chj.get_parameter(tm, "startDate")
         if not isinstance(startdate, str):
             return None
         try:
@@ -338,12 +338,12 @@ class tiebreak:
         # run tiebreak
         self.find_tmversion(tournament)
         tblist = params["tiebreak"]
-        if len(tblist) == 0 and (tblist := self.chj.get_regulation(tournament, "rankOrder")) is not None:
+        if len(tblist) == 0 and (tblist := self.chj.get_parameter(tournament, "rankOrder")) is not None:
             params["tiebreak"] = tblist
         for pos in range(0, len(tblist)):
             mytb = self.parse_tiebreak(pos + 1, tblist[pos])
             self.compute_single_tiebreak(mytb)
-        self.chj.put_regulation(tournament, "rankOrder", tblist)
+        self.chj.put_parameter(tournament, "rankOrder", tblist)
         correct = True
         competitors = []
         for cmp in tournament["competitors"]:
@@ -449,7 +449,7 @@ class tiebreak:
         if isinstance(points, Decimal):
             return points
         if len(points) == 2 and points[1] == "*":
-            teamsize = self.chj.get_regulation(tournament, "teamSize", default=1)
+            teamsize = self.chj.get_parameter(tournament, "teamSize", default=1)
             return self.solve_score(tournament, score, "game", points[0]) * teamsize
         return self.solve_score(tournament, score, scorename, points)
 
@@ -617,6 +617,7 @@ class tiebreak:
             tbscore[prefix + "num"] = {"val": 0}  # number of games played (for pairing)
             tbscore[prefix + "lmp"] = 0  # last round met for pairing
             tbscore[prefix + "lna"] = 0  # last round without absent (vur)
+            tbscore[prefix + "lfa"] = 0  # last round without absent (vur) in fore calculations
             tbscore[prefix + "pfp"] = Decimal("0")  # points from played games
             tbscore[prefix + "lg"] = Decimal("0")  # Result of last game
             tbscore[prefix + "bp"] = {}  # Boardpoints
@@ -1155,13 +1156,17 @@ class tiebreak:
             tbscore[oprefix + "abh"] = {"val": 0}  # Adjusted score for BH (check algorithm)
             # 16.3.2    Unplayed rounds of category 16.2.5 are evaluated as draws.
             if isfb and tbscore[vprefix + "lmp"] == self.rounds:
-                tbscore[vprefix + "lna"] = tbscore[vprefix + "lmp"] 
+                tbscore[vprefix + "lfa"] = tbscore[vprefix + "lmp"] 
+                tbscore[oprefix + "lfa"] = tbscore[oprefix + "lmp"]
+            else:
+                tbscore[vprefix + "lfa"] = tbscore[vprefix + "lna"]
+                tbscore[oprefix + "lfa"] = tbscore[oprefix + "lna"]
             isfore = isfb and tbscore[vprefix + "lmp"] == self.rounds  # do we need to adjust for Fore
             adjustfore = False
             for rnd, rst in cmp["rsts"].items():
                 if rnd <= rounds:
                     points_no_opp = self.zero(oscorename) if self.rr else opointsfordraw
-                    hasopponent = rnd <= tbscore[oprefix + "lna"] or rst["opponent"] > 0
+                    hasopponent = rnd <= tbscore[oprefix + "lfa"] or rst["opponent"] > 0
                     adjustfore = adjustfore or (isfore and rnd == rounds and rst["opponent"] > 0)
                     tbval = rst[opoints] if hasopponent else points_no_opp
                     tbscore[oprefix + "abh"][rnd] = tbval
@@ -1169,7 +1174,7 @@ class tiebreak:
             # tbscore[oprefix + "abh"]["val"] += tbscore[oprefix + "points"]["adj"]
             fbscore = tbscore[oprefix + "points"]["val"]
             if adjustfore:
-                adjust = opointsfordraw - tbscore[oprefix + "points"][rnd]
+                adjust = opointsfordraw - tbscore[oprefix + "points"][rounds]
                 tbscore[oprefix + "abh"][self.rounds] += adjust
                 tbscore[oprefix + "abh"]["val"] += adjust
                 fbscore += adjust
@@ -1203,6 +1208,11 @@ class tiebreak:
                     else:
                         score = Decimal("0")
                     if tb["modifiers"].get("urd", False) and not self.rr:
+                        sres = spointsfordraw
+                    elif isfb and is_sb and rnd == self.rounds and opponent > 0:
+                        # Fore SB, as Fore Buchholz (art. 8.3): the participant's own result in the
+                        # final round counts as a draw when paired against an opponent, played or
+                        # not. A pairing-allocated bye or a requested bye keeps its result.
                         sres = spointsfordraw
                     else:
                         sres = rst[spoints] if spoints in rst else self.zero(sscorename)
@@ -1399,16 +1409,16 @@ class tiebreak:
             cmp["tbval"][prefix + "sssc"] = {"val": val}
         return "sssc"
 
-    def get_accelerated(self, prefix, rnd, startno):
+    def get_accelerated(self, prefix, rnd, startno, rounds):
         acc = Decimal("0.0")
         if self.accelerated is None:
             return acc
-        for val in self.accelerated["values"]:
+        for val in self.accelerated:
             if (
-                rnd >= val["firstRound"]
-                and rnd <= val["lastRound"]
-                and startno >= val["firstCompetitor"]
-                and startno <= val["lastCompetitor"]
+                rnd >= val["rounds"].get("first", rounds+1)
+                and rnd <= val["rounds"].get("last", 0)
+                and startno >= val["competitors"].get("first")
+                and startno <= val["competitors"].get("last")
             ):
                 # game points for an individual score and for a team's game-point
                 # score, which ACC/X reaches as gpoints_ when match points are primary
@@ -1479,14 +1489,14 @@ class tiebreak:
 
         for startno, cmp in cmps.items():
             tbscore = cmp["tbval"]
-            acc = self.get_accelerated(prefix, 1, startno)
+            acc = self.get_accelerated(prefix, 1, startno, rounds)
             val = acc # scoretype[acc]
             tbscore[prefix + "acc"] = {"val": acc, 0: acc}
             spoints = Decimal("0")  # Points so far
             for rnd in range(1, rounds + 1):
                 p = cmp["rsts"][rnd][points] if rnd in cmp["rsts"] and points in cmp["rsts"][rnd] else self.zero(scorename)
                 spoints += p
-                acc = self.get_accelerated(prefix, rnd + 1, startno)  # Round 0 shall have the value of 1 and so on
+                acc = self.get_accelerated(prefix, rnd + 1, startno, rounds)  # Round 0 shall have the value of 1 and so on
                 val = spoints + acc
                 tbscore[prefix + "acc"][rnd] = val
             tbscore[prefix + "acc"]["val"] = val + tbscore[prefix + "points"]["adj"]
@@ -1504,8 +1514,8 @@ class tiebreak:
                 nfloat *= 4
                 pts = cmp["rsts"][rnd][points] if rnd in cmp["rsts"] and points in cmp["rsts"][rnd] else self.zero(scorename)
                 opp = cmp["rsts"][rnd]["opponent"] if rnd in cmp["rsts"] and "opponent" in cmp["rsts"][rnd] else 0
-                # ownacc = own points + accellerated
-                # oppacc = opponent points + accellerated
+                # ownacc = own points + accelerated
+                # oppacc = opponent points + accelerated
                 if opp > 0 and cmp["rsts"][rnd]["played"]:
                     ownacc = cmp["tbval"][prefix + "acc"][rnd - 1]
                     oppacc = cmps[opp]["tbval"][prefix + "acc"][rnd - 1]

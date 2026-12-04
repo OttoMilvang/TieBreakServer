@@ -30,12 +30,13 @@ class scoresystem:
     #                "A": {},
     #                "U": {},
 
-    def __init__(self):
+    def __init__(self, chj):
         self.name = ""
         self.score = {  # used to calculate scoresystem
             "game": {},
             "match": {},
         }
+        self.chj = chj
 
         self.default_score = {
             "game": {
@@ -88,7 +89,7 @@ class scoresystem:
             if competitor > 0:
                 gameResults = []
                 totalPoints = gamePoints
-                gamesleft = tournament["regulations"][0]["teamSize"]
+                gamesleft =  self.chj.get_parameter(tournament, "teamSize")
                 for i in range(gamesleft, 0, -1):
                     if totalPoints > i * self.gamescore["D"]:
                         gameResult = "W"
@@ -315,7 +316,7 @@ class scoresystem:
         if isinstance(points, Decimal):
             pass
         elif len(points) == 2 and points[1] == "*":
-            points = self.get_score(tournament, "game", points[0]) * tournament["regulations"][0]["teamSize"]
+            points = self.get_score(tournament, "game", points[0]) * self.chj.get_parameter(tournament, "teamSize")
         else:
             points = self.get_score(tournament, scorename, points)
         # print(scorename, scoretype, points)

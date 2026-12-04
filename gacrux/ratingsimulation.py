@@ -103,8 +103,8 @@ class ratingsimulation:
             }
         
         }
-        ch.put_regulation(tournament, "topColor", "w" if fileno%2 == 0 else "b")
-        ch.put_regulation(tournament, "pairingSystem", methodlist)
+        ch.put_parameter(tournament, "topColor", "w" if fileno%2 == 0 else "b")
+        ch.put_parameter(tournament, "pairingSystem", methodlist)
         tournament["accelerated"]= {"name" : params["acceleration"], "values": [] }
 
         for p, player in enumerate(player_list):

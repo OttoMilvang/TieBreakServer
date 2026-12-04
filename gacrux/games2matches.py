@@ -27,13 +27,14 @@ class games2matches():
         self.cplayer = {0: {}}
         self.cgames = {}
         self.matchid = options.get("current_id", 0)
-        self.numboards = parent.get_regulation(tournament, "teamSize")
+        self.numboards = parent.get_parameter(tournament, "teamSize")
         self.games = sorted(tournament["gameList"][:], key=lambda g: (g["round"]))
         self.matches = {}
         self.byes = {}
         self.byelist = options.get("byelist", [])
         self.forfeitedlist = options.get("forfeitedlist", [])
         self.ooolist = options.get("ooolist", [])
+        self.emptyid = 0  # placeholder ids for empty boards (record 300), counting down from -1
         self.zero = Decimal("0.0")
 
 
@@ -147,11 +148,11 @@ class games2matches():
     def find_teamsize(self):
         tournament = self.tournament
         matches = self.matches
-        teamsize = self.parent.get_regulation(tournament, "teamSize", default=0)
+        teamsize = self.parent.get_parameter(tournament, "teamSize", default=0)
         if teamsize == 0:
             for key, tmatch in matches.items():
                 teamsize = max(teamsize, len(tmatch["games"]))
-            self.parent.put_regulation(tournament, "teamSize", teamsize)
+            self.parent.put_parameter(tournament, "teamSize", teamsize)
  
 
     # Add byes to the byes list
@@ -306,7 +307,7 @@ class games2matches():
 
     def sort_ooo(self):
         tmatches = self.tmatches 
-        teamsize = self.parent.get_regulation(self.tournament, "teamSize")
+        teamsize = self.parent.get_parameter(self.tournament, "teamSize")
         cgames = self.cgames
         for ooo in self.ooolist:
             rnd = ooo["round"]
@@ -318,8 +319,11 @@ class games2matches():
                 self.parent.put_status(431, err)
                 raise GacruxInputError(err)
             tmatch = tmatches[key]
-            zgame = {'id': 0, 'round': rnd, 'white': {'cid': 0}, 'black': {'cid': 0}, 'played': False, 'rated': False, 'wResult': 'Z', 'bResult': 'Z', 'board': 0}
-            games = [cgames[game] if game > 0 else zgame.copy() for game in tmatch["games"]]
+            zgame = {'id': 0, 'round': rnd, 'white': {'cid': 0}, 'black': None, 'played': False, 'rated': False, 'wResult': 'Z', 'bResult': 'Z', 'board': 0}
+            # WHy is game == 0? 
+            # Because it is a Z-bye, and the game is not listed in the games list. 
+            # So we need to create a dummy game with id 0, and then sort the games by board number.
+            games = [cgames[game] if game in cgames else zgame.copy() for game in tmatch["games"]]
             sortedgames = [None]*teamsize
             unsortedgames = []
             for i in range(teamsize):
@@ -335,6 +339,18 @@ class games2matches():
                         self.parent.put_status(431, err)
                         raise GacruxInputError(err)
                     playergames[0]["board"] = i + 1
+                else:
+                    # Empty board: the team fielded no player here, so the
+                    # opponent on this board has a forfeit win without an
+                    # opponent ("+" in TRF). Hold the board with a placeholder;
+                    # merge_tmatches replaces it with the opponent's game.
+                    # The placeholder never enters gameList and has a negative id,
+                    # so it does not consume ids.
+                    self.emptyid -= 1
+                    newgame = zgame.copy()
+                    newgame.update({"id": self.emptyid, "white": {"cid": 0, "result": "Z"}, "board": i + 1, "empty": True})
+                    cgames[newgame["id"]] = newgame
+                    games.append(newgame)
             for game in games:
                 board = game['board']
                 if board > 0:
@@ -360,8 +376,8 @@ class games2matches():
         cgames = self.cgames
         cteam = self.cteam
         cplayer = self.cplayer
-        teamsize = self.parent.get_regulation(self.tournament, "teamSize")
-        seq = self.parent.get_regulation(self.tournament, "teamSequence", default="WB")
+        teamsize = self.parent.get_parameter(self.tournament, "teamSize")
+        seq = self.parent.get_parameter(self.tournament, "teamSequence", default="WB")
         for key, tmatch in matches.items():
             (rnd, teama, teamb) = key.split("-")
             if (("black" not in tmatch) or tmatch["black"] is not None) and int(teamb) != 0:
@@ -405,14 +421,21 @@ class games2matches():
                         games1.remove(game1)
                         wcol = self.tindex[seq[game % len(seq)]]  # Team with wcol is white 
                         bcol = "black" if wcol == "white" else "white"
-                        if game1 == 0:
+                        # Check out of order with no opponents (0)
+                        empty1 = game1 == 0 or cgames[game1].get("empty", False)
+                        empty2 = game2 == 0 or cgames[game2].get("empty", False)
+                        if empty1 and empty2:
+                            tmatch["games"].append(0)  # keeps the board position, removed below
+                        elif empty1:
                             tmatch["games"].append(game2)
-                        elif game2 == 0:
+                        elif empty2:
                             tmatch["games"].append(game1)
                         else:
                             wgame = cgames[game1]
                             bgame = cgames[game2]
                             # now we have two games, both White, find the correct white and update it with results from the other game
+                            # if wgame["id"] == 749:
+                            #    breakpoint()
                             if cteam[self.parent.get_result_cid(wgame, "white")] != self.parent.get_result_cid(tmatch, wcol):
                                 wgame, bgame = bgame, wgame
                             if wgame["black"] is None:
@@ -423,15 +446,17 @@ class games2matches():
                                                        "result": self.parent.get_result_res(bgame, "white")})
                             tmatch["games"].append(wgame["id"])
                             self.tournament["gameList"].remove(bgame)
-                for board, game in enumerate(tmatch["games"]): 
+                for board, game in enumerate(tmatch["games"]):
                     if game in cgames:
-                        cgames[game]["board"] = board + 1 
+                        cgames[game]["board"] = board + 1
+                # update game list with empty games
+                tmatch["games"] = [game for game in tmatch["games"] if game in cgames and not cgames[game].get("empty", False)]
 
             elif "white" not in tmatch:
                 w0 = self.parent.get_result_cid(cgames[tmatch["games"][0]], "white")
                 wr = self.parent.get_result_res(cgames[tmatch["games"][0]], "white")
                 tmatch.update({"white": {"cid":  cteam[w0]}, "black": None, "played": wr == "P"})
-                # print("R", tmatch)
+                #print("R", tmatch)
     # Decide score
         
     
@@ -439,7 +464,7 @@ class games2matches():
         matches = self.matches 
         cgames = self.cgames
         cteam = self.cteam
-        teamsize = self.parent.get_regulation(self.tournament, "teamSize")
+        teamsize = self.parent.get_parameter(self.tournament, "teamSize")
         scores = self.scores
 
         for key, tmatch in matches.items():

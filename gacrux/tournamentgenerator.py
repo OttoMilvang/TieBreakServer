@@ -151,7 +151,7 @@ class tournamentgenerator(commonmain):
         players = int(self.params["players"])
         team_members = int(self.params["members"])
         tournament = self.chj.add_tournament(1, False, rounds)
-        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+        scoresystem = self.chj.get_parameter(tournament, "scoreSystem", default={})
         if "game_score" in params and params["game_score"] is not None:
             scoresystem["game"].update(params["game_score"])
         if "match_score" in params and params["match_score"] is not None:
@@ -202,9 +202,11 @@ class tournamentgenerator(commonmain):
             }
         
         }
-        self.chj.put_regulation(tournament, "topColor", "w" if fileno%2 == 0 else "b")
-        self.chj.put_regulation(tournament, "pairingSystem", methodlist)
-        tournament["accelerated"]= {"name" : params["acceleration"], "values": [] }
+        self.chj.put_parameter(tournament, "topColor", "w" if fileno%2 == 0 else "b")
+        self.chj.put_parameter(tournament, "pairingSystem", methodlist)
+        if params["acceleration"]:
+            self.chj.put_parameter(tournament, "acceleration", params["acceleration"])
+            tournament["accelerated"] = []
 
         for player in range(1, players + 1):
             rating = int(rtop - rstep*player)
@@ -245,7 +247,7 @@ class tournamentgenerator(commonmain):
     def do_pairing(self, chj, tournament, rnd):
         tr = {"Z": "Z", "H": "D", "+": "W", "-": "Z" }
         rounds = int(self.params["number_of_rounds"])
-        scoresystem = self.chj.get_regulation(tournament, "scoreSystem", default={})
+        scoresystem = self.chj.get_parameter(tournament, "scoreSystem", default={})
         maxmeets = int(self.params["maxmeets"])
         params = self.params
         methodlist = params["methodlist"] = [item for sublist in [ s.split("-") for s in params.get("method", [""])] for item in sublist]
@@ -257,9 +259,9 @@ class tournamentgenerator(commonmain):
         self.docheck = False
         self.doanalysis = False
         self.dopairing = True  
-        tournament["currentRound"] =  rnd
+        self.chj.put_parameter(tournament, "currentRound", rnd)
         if maxmeets > 0:
-            tournament["maxMeets"] =  maxmeets
+            self.chj.put_parameter(tournament, "maxMeets", maxmeets)
         pcompetitors = {c["cid"] : c for c in tournament["competitors"] }
         numcompetitors = 0
         for competitor in tournament["competitors"]:
@@ -278,7 +280,7 @@ class tournamentgenerator(commonmain):
                 self.chj.append_result(tournament["gameList"], game)
                 if has_bye == "H":
                     competitor["gamePoints"] += scoresystem["game"]["D"]
-        if tournament["accelerated"]["name"] and rnd == 1:
+        if self.chj.get_parameter(tournament, "acceleration") is not None and rnd == 1:
             present = [competitor["cid"] for competitor in tournament["competitors"] if competitor["present"]]
             q = ((len(present)+3) // 4) * 2 # From handbook
             rounds = max(self.params["number_of_rounds"], self.params["current_round"])
@@ -289,12 +291,10 @@ class tournamentgenerator(commonmain):
                 value = {
                 "matchPoints": mscrounds[acc],
                 "gamePoints": gscrounds[acc],
-                "firstRound": accrounds[acc-1] + 1,
-                "lastRound": accrounds[acc],
-                "firstCompetitor": 1,
-                "lastCompetitor": present[q-1],
+                "rounds": {"first": accrounds[acc-1] + 1, "last": accrounds[acc]},
+                "competitors": {"first": 1, "last": present[q-1]},
                 }
-                tournament["accelerated"]["values"].append(value)
+                tournament["accelerated"].append(value)
         
         cpairing  = self.method[method](tournament, rnd, self.params)
         result = self.compute_pairing(cpairing, self.params) 
