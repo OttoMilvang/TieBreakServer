@@ -235,26 +235,15 @@ class crosstable:
     """
     assign_tpn - the tournament pairing number of every competitor
 
-    Here it is a running count over the competitors that are ready to be paired or have
-    been paired before, so only a competitor who has never yet been paired and is absent
-    this round hands its number down to the ones behind it; a withdrawn competitor keeps
-    its number. That is the numbering the individual systems of this engine have always
-    used, and the corpus records their pairings under it.
+    A TPN is given only to the competitors that have registered to play a round: those
+    ready to be paired this round, and those that have been paired in an earlier round.
+    It is a running count over them in the initial order, so a competitor who has never
+    yet registered for a round holds no number and does not push the ones behind it
+    down, while a competitor who has played and is now absent or withdrawn keeps its
+    number.
 
-    C.04.6 requires the other reading for teams - art. 1.1.1 "each team must have a
-    different TPN, from 1 to the number of teams" and art. 1.1.3 "once defined, the TPN
-    should not be modified" - so crosstable_fideteam overrides this with each team's fixed
-    place in the order the engine is given.
-
-    The two differ only when somebody is absent: in a full field a running count and a
-    fixed place are the same value, which is why only an absence ever tells them apart.
-
-    Whether the individual systems should follow C.04.6 here is an open question and not
-    one this change answers. C.04.3 art. 1.1 does point at the same article 2 of the
-    General Handling Rules, and the Dutch colour rules E.4 and E.5 read the number the same
-    way art. 4.3.1 does - but moving it changes the colours of many individual records of
-    the corpus, so it needs its own evidence and its own change, rather than being decided
-    as a side effect of the team system.
+    The rule is the same for individual and team tournaments; crosstable_fideteam uses
+    it as it stands.
     """
 
     def assign_tpn(self, competitors, size):

@@ -88,7 +88,7 @@ class tiebreak:
     ISO_DATE = "%Y-%m-%d"
 
     # constructor function
-    def __init__(self, tournament, currentround, params):
+    def __init__(self, tournament, currentround, params, profiles=None):
         self.tiebreaklist = {
             "NUL":   {"name": "NUL",   "func": self.get_nul,                             "rev": False, "flag": ""   ,"desc": "Null"},
             "PTS":   {"name": "PTS",   "func": self.compute_pts,                         "rev": True , "flag": ""   ,"desc": "Points (default)"},
@@ -157,6 +157,11 @@ class tiebreak:
         self.tiebreaks = []
         if tournament is None:
             return
+        # With the profiles the rating-based tie-breaks use format.ratingUsed.tiebreak;
+        # without them (pairing) the tournament rating of the competitor.
+        self.profiles = profiles
+        ratingused = self.chj.get_parameter(tournament, "ratingUsed")
+        self.tbrule = ratingused.get("tiebreak") if isinstance(ratingused, dict) and profiles is not None else None
         # Set pre-determined or swiss
         if params is not None:
             params["is_rr"] = None
@@ -399,6 +404,11 @@ class tiebreak:
                 self.rankorder[i]["rank"] = self.rankorder[i - 1]["rank"]
 
 
+    def tiebreak_rating(self, competitor):
+        if self.tbrule is None or "profileId" not in competitor:
+            return competitor.get("rating")
+        return self.chj.select_rating(self.profiles.get(competitor["profileId"], {}), self.tbrule)
+
     def prepare_competitors(self, tournament, scorename):
         rounds = self.currentround
         ptype = "mpoints" if self.isteam else "points"
@@ -410,7 +420,7 @@ class tiebreak:
                 "rsts": {},
                 "orgrank": competitor["rank"] if "rank" in competitor else 0,
                 "rank": 1,
-                "rating": (competitor["rating"]["rating"] if "rating" in competitor and competitor["rating"] is not None else None),
+                "rating": self.tiebreak_rating(competitor),
                 "present": competitor["present"] if "present" in competitor else True,
                 "tiebreakScore": [],
                 "tiebreakDetails": [],
@@ -1659,6 +1669,10 @@ class tiebreak:
         nameyear.append("24")
         name = nameyear[0]
         year = int(nameyear[1])
+        if (self.tbrule is not None and self.tbrule.get("select") == "none" and name in self.tiebreaklist
+                and ("U" in self.tiebreaklist[name]["flag"] or self.tiebreaklist[name]["name"] == "RTG")):
+            raise GacruxInputError(name + " is a rating-based tie-break, and the tournament has no rating"
+                                   + " for tie-breaks (ratingUsed.tiebreak select none, record 172 OTHER)")
         pt = ""
         if self.primaryscore is not None:
             pointtype = self.primaryscore

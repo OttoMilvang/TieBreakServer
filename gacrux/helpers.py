@@ -280,31 +280,13 @@ def rating_nidof(fide, nrs):
 
 
 def rating_hbfn(fide, nrs):
-    if fide is None and nrs is None:
-        return None
-    if fide is None:
-        return nrs
-    if nrs is None:
-        return fide
-    if fide["rating"] > nrs["rating"]:
-        return fide
-    if nrs["rating"] > fide["rating"]:
-        return nrs
-    return fide
+    ratings = [r for r in (fide, nrs) if r is not None]
+    return max(ratings) if ratings else None
 
 
 def rating_lbfn(fide, nrs):
-    if fide is None and nrs is None:
-        return None
-    if fide is None:
-        return nrs
-    if nrs is None:
-        return fide
-    if fide["rating"] < nrs["rating"]:
-        return fide
-    if nrs["rating"] < fide["rating"]:
-        return nrs
-    return fide
+    ratings = [r for r in (fide, nrs) if r is not None]
+    return min(ratings) if ratings else None
 
 
 def rating_other(fide, nrs):

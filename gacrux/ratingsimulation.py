@@ -37,6 +37,8 @@ SIGMA40 = 64.0
 KFACTOR20 = Decimal("20")
 SIGMA20 = 42.0
 
+MIN_GAMES_FIRST_RATING = 5   # B.02 art. 7.1.4
+
 class ratingsimulation:
 
     def __init__(self):
@@ -197,7 +199,8 @@ class ratingsimulation:
                 opp =  cmp["tiebreakDetails"][2].get(str(key), 0)
                 ratedgames = int(self.player_ptr[opp]["ratedGames"]) if opp > 0 else 0
                 if opprating > 0 and ratedgames >= mingames:
-                    expected = Decimal(rating.ComputeExpectedScore(ownrating, opprating)) if ownrating > 0 else Decimal("0.0")               
+                    # B.02 art. 8.3.1 - the 400-point rule
+                    expected = Decimal(rating.ComputeRatingChangeExpectedScore(ownrating, opprating)) if ownrating > 0 else Decimal("0.0")
                     game_list.append({"points": gamepoints, "opprating": opprating, "expected": expected})
         if ownrating > 0:
             self.update_existing_rating(player, game_list, newalg)       
@@ -230,6 +233,10 @@ class ratingsimulation:
             return  # Scored 0 in first game
         player["game_list"] += game_list
         player["game_list"] = player["game_list"][-36:] # Just 36 last games
+        # B.02 art. 7.1.4 - a first rating needs at least 5 games against rated opponents
+        # (the two hypothetical 1800 opponents of art. 8.2.2 do not count)
+        if len(player["game_list"]) < MIN_GAMES_FIRST_RATING:
+            return
         add2draw = [] if newalg else [{"points": Decimal("0.5"), "opprating": 1800}]*2
         game_list = player["game_list"] + add2draw
         points = sum(game["points"] for game in game_list)

@@ -9,6 +9,7 @@ Created on Thu Oct 19 11:55:32 2023
 Created on Thu Oct 19 11:55:32 2023
 @author: Otto Milvang, sjakk@milvang.no
 """
+import copy
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 
@@ -123,9 +124,11 @@ class ts2json(chessjson.chessjson):
                         tournament = self.parse_ts_group(group, tournamentno)
                         if self.isteam:
                             self.prepare_team_section(tournament)
+                            self.update_team_pab(tournament)
                         else:
                             self.prepare_player_section(tournament)
                         self.update_results(tournament["gameList"])
+                        self.update_player_points(tournament)
                         self.update_tournament_rating(tournament)
                         self.update_tournament_teamcompetitors(tournament)
                         self.update_tournament_random(tournament, self.isteam)
@@ -136,8 +139,9 @@ class ts2json(chessjson.chessjson):
         return
 
     def put_event_regulation(self, event, key, value, rnd=0):
-        for tournament in range(len(event["tournaments"])):
-            return self.put_parameter(tournament, key, value, -1 if rnd == 0 else 0)
+        # Event level (rnd -1): get_parameter_dict finds the place without a tournament.
+        # The tournaments are not read yet when the Tournament attributes are.
+        return self.put_parameter(None, key, value, -1)
 
     def parse_ts_tournament_attrib(self, attrib):
         # Chief arbiter / deputy / organizer
@@ -189,32 +193,32 @@ class ts2json(chessjson.chessjson):
                 self.parse_ts_arbiter(ca, value)
             elif key == "ArbiterFideId":
                 if value != "":
-                    ca["id"] = 1
+                    ca["id"] = 0   # given (append_profile takes a nonzero id as an existing profile)
                     ca["fideId"] = int(value)
             elif key == "ArbiterEmail":
                 if value != "":
-                    ca["id"] = 1
+                    ca["id"] = 0   # given (append_profile takes a nonzero id as an existing profile)
                     ca["email"] = value
             elif key == "DeputyArbiter":
                 self.parse_ts_arbiter(da, value)
             elif key == "DeputyArbiterFideId":
                 if value != "":
-                    da["id"] = 1
+                    da["id"] = 0   # given (append_profile takes a nonzero id as an existing profile)
                     da["fideId"] = int(value)
             elif key == "DeputyArbiterEmail":
                 if value != "":
-                    da["id"] = 1
+                    da["id"] = 0   # given (append_profile takes a nonzero id as an existing profile)
                     da["email"] = value
             elif key == "Treasurer":
                 pass
             elif key == "Site":
                 self.put_event_regulation(event, "site", value)
             elif key == "Federation":
-                self.put_event_regulation(event, "fedetration", value)
+                self.put_event_regulation(event, "federation", value)
             elif key == "StartDate":
-                self.put_event_regulation(event, "startDate", value)    
+                self.put_event_regulation(event, "startDate", helpers.parse_date(value))
             elif key == "EndDate":
-                self.put_event_regulation(event, "endDate", value)
+                self.put_event_regulation(event, "endDate", helpers.parse_date(value))
             elif key == "LogoFile":
                 pass
             elif key == "MemberFile":
@@ -370,9 +374,11 @@ class ts2json(chessjson.chessjson):
         for key, value in attrib.items():
             if key == "Event":
                 tournament["name"] = value
-                info["fullName"] = self.chessjson["event"]["name"] + (", " if len(value.strip()) > 0 else "") + value.strip()
+                fullname = self.chessjson["event"]["name"].strip() + (", " if len(value.strip()) > 0 else "") + value.strip()
+                self.put_parameter(tournament, "fullName", fullname)
             elif key == "Site":
-                info["site"] = value
+                if len(value.strip()) > 0:
+                    self.put_parameter(tournament, "site", value.strip())
             elif key == "Arbiter":
                 self.parse_ts_arbiter(ca, value)
             elif key == "DeputyArbiter":
@@ -405,19 +411,21 @@ class ts2json(chessjson.chessjson):
                 self.put_parameter(tournament, "tournamentType", value)
             elif key == "FirstRatedRound":
                 pass
-            elif key == "PointsForWin":
+            elif key in ["PointsForWin", "PointsForLoss", "BoardPointsForWin", "BoardPointsForLoss"]:
+                # In a team event PointsFor* are the match points and BoardPointsFor* the
+                # game points; in an individual event PointsFor* are the game points.
                 if value.find(".") < 0:
                     value += ".0"
-                scoresystem_map["game"]["W"] = helpers.parse_float(value)
-            elif key == "PointsForLoss":
-                if value.find(".") < 0:
-                    value += ".0"
-                scoresystem_map["game"]["L"] = helpers.parse_float(value)
+                kind = "match" if self.isteam and not key.startswith("Board") else "game"
+                scoresystem_map[kind]["W" if key.endswith("Win") else "L"] = helpers.parse_float(value)
             elif key == "PointsForBye":
+                # In a team event the bye is the team's pairing-allocated bye, scored
+                # as a match; its game points are found from the players' games.
+                kind = "match" if self.isteam else "game"
                 if value == "d":
-                    scoresystem_map["game"]["P"] = "D"
+                    scoresystem_map[kind]["P"] = "D"
                 if value == "+":
-                    scoresystem_map["game"]["P"] = "W"
+                    scoresystem_map[kind]["P"] = "W"
             elif key == "PostponedCalcAs":
                 if value == "d" or value == "=": 
                     scoresystem_map["game"]["A"] = "D"
@@ -430,7 +438,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Tie-breakOnStartno":
                 pass
             elif key == "ActiveElo":
-                self.put_parameter(tournament, "ratingList", value)
+                self.put_parameter(tournament, "fideList", self.ts_list_name(value))
             elif key == "ShowAllTiebreaks":
                 pass
             elif key == "SubmissionIndex":
@@ -464,6 +472,9 @@ class ts2json(chessjson.chessjson):
             else:
                 self.print_warning("parse_ts_group attrib: " + key + "=" + value + " not matched")
 
+        # Team events from older TS versions have no BoardPointsFor*: 1 for a won game
+        scoresystem_map["game"].setdefault("W", Decimal("1.0"))
+        scoresystem_map["game"].setdefault("L", Decimal("0.0"))
         if scoresystem_map["game"]["W"] == Decimal("1.0"):
             scoresystem_map["game"]["D"] = Decimal("0.5")
         elif scoresystem_map["game"]["W"] == Decimal("3.0") and scoresystem_map["game"]["L"] == Decimal("1.0"):
@@ -476,13 +487,14 @@ class ts2json(chessjson.chessjson):
         scoresystem_map["game"]["U"] = "Z"
 
         if ca["id"] == 0 or da["id"] == 0:
-            if "arbiters" not in info:
-                info["arbiters"] = {
+            # The tournament's arbiters belong in schedule[0] (get_parameter_dict)
+            if "arbiters" not in tournament["schedule"][0]:
+                self.put_parameter(tournament, "arbiters", {
                     "chiefArbiter": self.append_profile(ca),
                     "deputyChiefArbiters": [self.append_profile(da)],
                     "ratingOfficer": 0,
                     "arbiters": [],
-                }
+                })
         return
 
     def parse_ts_group_rounds(self, rounds, tournament):
@@ -494,6 +506,7 @@ class ts2json(chessjson.chessjson):
             cround = {"roundNo": roundno, "timeControl": {"defaultTime": 0, "periods": []}}
             clast = {"moves": 0}
             periodno = 0
+            increment = 0
             if child.tag == "Rd":
                 for key, value in child.attrib.items():
                     if key == "StartDate":
@@ -501,7 +514,7 @@ class ts2json(chessjson.chessjson):
                     elif key == "IsRated":
                         cround["rated"] = value == "Y"
                     elif key == "ActiveElo":
-                        cround["ratingList"] = value
+                        cround["fideList"] = self.ts_list_name(value)
                     elif key == "TimeFirstMove":
                         cround["timeControl"]["defaultTime"] = helpers.parse_minutes(value)
                     elif key == "AdditionPerMove":
@@ -523,19 +536,23 @@ class ts2json(chessjson.chessjson):
                 cround["timeControl"]["periods"].append(clast)
                 tournament["schedule"].append(cround)
         if roundno > 0:
-            #self.put_regulation(tournament, "timeControl", self.get_regulation(tournament, "timeControl", tournament["regulations"]["rounds"][0]["roundNo"]))
-            self.put_parameter(tournament, "timeControl", self.put_parameter(tournament, "timeControl", roundno))
-            desc = ""
-            sep = ""
-            timecontrol = self.get_parameter(tournament, "timeControl", roundno)
-            for period in timecontrol["periods"]:
-                desc = sep + str(period["baseTime"]) + "min/" +(str(period["moves"]) if period["moves"] > 0 else "all")
-                if period["increment"] > 0: 
-                    desc += "+" + str(period["increment"]) + "sec/move"
-                sep = ", "
-
-            timecontrol["description"] = desc
+            # Each round has its own time control; schedule[0] gets the one of round 1
+            for cround in tournament["schedule"][1:]:
+                cround["timeControl"]["description"] = self.ts_timecontrol_description(cround["timeControl"])
+            self.put_parameter(tournament, "timeControl", copy.deepcopy(tournament["schedule"][1]["timeControl"]))
         return
+
+    def ts_timecontrol_description(self, timecontrol):
+        # "90min/40+30sec/move, 30min/all+30sec/move"; empty when no time is given
+        parts = []
+        for period in timecontrol.get("periods", []):
+            if period.get("baseTime", 0) <= 0:
+                continue
+            part = str(period["baseTime"]) + "min/" + (str(period["moves"]) if period.get("moves", 0) > 0 else "all")
+            if period.get("increment", 0) > 0:
+                part += "+" + str(period["increment"]) + "sec/move"
+            parts.append(part)
+        return ", ".join(parts)
 
     def parse_ts_group_timecontrol(self, tc, periods, increment):
         for key, value in tc.attrib.items():
@@ -635,33 +652,123 @@ class ts2json(chessjson.chessjson):
     #
     # Update tournament structure
     #
+    def ts_list_name(self, activeelo):
+        # ActiveElo in Tournament Service names the rating list in use
+        return {"Local": "Local", "FIDE": "FIDE", "FIDErapid": "Rapid", "FIDEblitz": "Blitz"}.get(activeelo, "Local")
+
     def update_tournament_rating(self, tournament):
-        cround = None
-        roundno = 0
-        ratinglist = self.get_parameter(tournament, "ratingList")
-        for tround in tournament["schedule"]:
-            if (
-                tround["roundNo"] <= tournament["currentRound"]
-                and tround["roundNo"] > roundno
-                and tround.get("ratingList", "Undefined") != "Undefined"
-            ):
-                roundno = tround["roundNo"]
-                cround = tround
-        if cround is not None:
-            ratinglist = cround["ratingList"]
-        ratinglist = {"Local": "Local", "FIDE": "FIDE", "FIDErapid": "Rapid", "FIDEblitz": "Blitz"}.get(ratinglist, "Local")           
+        # The rating of a competitor is taken from the list in force when the tournament
+        # started (schedule[0]); a new list later in the tournament changes neither the
+        # initial order nor the rating-based tie-breaks.
+        ratinglist = self.get_parameter(tournament, "fideList", 0, default="") or "Local"
         pids = self.all_pids()
         for key, player in self.pcompetitors.items():
             ratingentry = [r for r in pids[player["profileId"]]["rating"] if r["list"] == ratinglist]
-            # player["rating"] = int(ratingentry[0]["rating"]) if ratingentry else None
-            player["rating"] = ratingentry[0] if ratingentry else None
+            player["rating"] = ratingentry[0]["rating"] if ratingentry else None
         
+    def build_ooolist(self, tournament):
+        # Tournament Service gives each player's game the board of the match (Table).
+        # The board order of every match is written as out-of-order records (TRF 300),
+        # 0 on a board where the team had no player, so that games2matches places each
+        # game on its board and leaves an unplayed board empty.
+        teamof = {player["cid"]: team["cid"] for team in tournament["competitors"] for player in team.get("cplayers", [])}
+        boards = {}     # (round, team) -> {board: player}
+        unboarded = {}  # (round, team) -> [player], games without a board (Opnt=-1)
+        for game in tournament["gameList"]:
+            board = game.get("board", 0)
+            for col in ["white", "black"]:
+                cid = self.get_result_cid(game, col)
+                if cid in teamof:
+                    if board > 0:
+                        boards.setdefault((game["round"], teamof[cid]), {})[board] = cid
+                    else:
+                        unboarded.setdefault((game["round"], teamof[cid]), []).append(cid)
+        teamsize = self.get_parameter(tournament, "teamSize", default=0) or 0
+        ooolist = []
+        done = set()
+        for match in tournament["matchList"]:
+            rnd = match["round"]
+            white = self.get_result_cid(match, "white")
+            black = self.get_result_cid(match, "black")
+            if white <= 0 or black <= 0:
+                continue
+            for team, other in [(white, black), (black, white)]:
+                placed = boards.get((rnd, team), {})
+                if (rnd, team) in done or len(placed) == 0:
+                    continue
+                done.add((rnd, team))
+                size = max(teamsize, max(placed))
+                # A game without a board takes the first board that is free
+                free = [board for board in range(1, size + 1) if board not in placed]
+                for board, cid in zip(free, sorted(unboarded.get((rnd, team), []))):
+                    placed[board] = cid
+                ooolist.append({"round": rnd, "oooteam": team, "otherteam": other,
+                                "order": [placed.get(board, 0) for board in range(1, size + 1)]})
+        return ooolist
+
+    def update_team_pab(self, tournament):
+        # Tournament Service gives a team's pairing-allocated bye (team Opnt=-1) a
+        # game without an opponent (Opnt=-1) for each player, whose results add up to
+        # the game points of the bye. As in TRF-2026 (record 320) the bye is a match
+        # without games, and its game points go into the score system as match.PG.
+        # Like TS Pts, the players' points then leave the bye out.
+        pabs = {(match["round"], self.get_result_cid(match, "white"))
+                for match in tournament["matchList"]
+                if self.get_result_res(match, "white", None) == "P"}
+        if not pabs:
+            return
+        teamof = {player["cid"]: team["cid"] for team in tournament["competitors"] for player in team.get("cplayers", [])}
+        scoresystem = self.get_parameter(tournament, "scoreSystem", default={})
+        gamepoints = {}
+        games = []
+        for game in tournament["gameList"]:
+            cid = self.get_result_cid(game, "white")
+            key = (game["round"], teamof.get(cid, 0))
+            if self.get_result_cid(game, "black") <= 0 and key in pabs:
+                gamepoints[key] = gamepoints.get(key, Decimal("0.0")) + self.get_score(scoresystem["game"], game, "white")
+            else:
+                games.append(game)
+        tournament["gameList"] = games
+        values = sorted(set(gamepoints.values()))
+        if len(values) > 1:
+            self.put_warning("The pairing-allocated byes have different game points: "
+                             + ", ".join(str(value) for value in values) + ", " + str(values[-1]) + " used")
+        if values:
+            # The bye gets points of its own, as record 320 gives them
+            match = scoresystem["match"]
+            points = match.get("P", "D")
+            while not isinstance(points, Decimal):
+                points = match[points]
+            match["P"] = points
+            match["PG"] = values[-1]
+        return
+
+    def update_player_points(self, tournament):
+        # A player's points are computed from his games. The TS attribute Pts is
+        # only computed when TS needs it (a result list, an export), so a file saved
+        # during the tournament may hold an old value. The points count the games
+        # up to the current round.
+        scoresystem = self.get_parameter(tournament, "scoreSystem", default={})["game"]
+        currentround = tournament.get("currentRound", 0)
+        points = {cid: Decimal("0.0") for cid in self.pcompetitors}
+        for game in tournament["gameList"]:
+            if game["round"] > currentround:
+                continue
+            for color in ["white", "black"]:
+                cid = self.get_result_cid(game, color)
+                if cid in points:
+                    points[cid] += self.get_score(scoresystem, game, color)
+        for cid, competitor in self.pcompetitors.items():
+            competitor["gamePoints"] = points[cid]
+        return
+
     def update_tournament_teamcompetitors(self, tournament):
         if not self.get_parameter(tournament, "teamTournament"):
             return
         current = self.current_id
         matchlist =  tournament["matchList"]
-        g2m = games2matches.games2matches(self, tournament, {"current_id": self.current_id})
+        g2m = games2matches.games2matches(self, tournament, {"current_id": self.current_id,
+                                                             "ooolist": self.build_ooolist(tournament)})
         matches = g2m.merge_matches()
         for key, tmatch in matches.items():
             if tmatch["id"] > current:
@@ -709,7 +816,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Available":
                 competitor["present"] = value == "Y"
             elif key == "Teamname":
-                competitor["teamName"] = value
+                competitor["teamName"] = helpers.ascii_name(value)
             elif key == "Group":
                 profile["other"]["group"] = value
             elif key == "Federation":
@@ -770,11 +877,11 @@ class ts2json(chessjson.chessjson):
             elif key == "FideBlitzGames":
                 pass
             elif key == "RatingFactor":
-                profile["rating"][0]["kFactor"] = helpers.parse_float(value)
+                profile["rating"][0]["kFactor"] = helpers.parse_int(value)
             elif key == "RapidRatingFactor":
-                profile["rating"][2]["kFactor"] = helpers.parse_float(value)
+                profile["rating"][2]["kFactor"] = helpers.parse_int(value)
             elif key == "BlitzRatingFactor":
-                profile["rating"][3]["kFactor"] = helpers.parse_float(value)
+                profile["rating"][3]["kFactor"] = helpers.parse_int(value)
             elif key == "BornYear":
                 profile["yearBirth"] = helpers.parse_int(value)
             elif key == "MemberAsOf":
@@ -817,6 +924,8 @@ class ts2json(chessjson.chessjson):
                 self.print_warning("parse_ts_game attrib: " + key + " not matched")
 
         res = self.parse_result(gres, opponent, isteam)
+        if isteam and opponent == -1:
+            res = "P"   # a team without an opponent has the pairing-allocated bye
         if myclr == "B":
             wr = {"cid": max(0, opponent)}
             br = {"cid": playerno, "result": res}
@@ -880,7 +989,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Available":
                 teamProfile["present"] = value == "Y"
             elif key == "Teamname":
-                teamProfile["teamName"] = value
+                teamProfile["teamName"] = helpers.ascii_name(value)
             elif key == "Group":
                 pass
             elif key == "Federation":

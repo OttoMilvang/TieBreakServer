@@ -113,6 +113,13 @@ class chessjson:
         else:
             self.chessjson["status"]["error"].append(msg)
 
+    def put_warning(self, msg):
+        # A remark that does not stop the processing (the status code stays as it is)
+        status = self.chessjson["status"]
+        if not isinstance(status.get("warning"), list):
+            status["warning"] = []
+        status["warning"].append(msg)
+
     def get_default_score(self):
         if "scores" in dir(self):
             return self.scores.score
@@ -135,7 +142,7 @@ class chessjson:
                     "roundNo": 0,
                     "numRounds": numRounds,
                     "site": "",
-                    "ratingList": "",
+                    "fideList": "",
                     "scoreSystem": self.get_default_score(),
                     "timeControl": {"description": "", "encoded": ""},
                  }],
@@ -192,6 +199,73 @@ class chessjson:
         # self.chessjson = json.loads(lines, parse_float=Decimal)
         self.chessjson = json.loads(lines)
         self.replace_str_with_decimal(None, "key", self.chessjson, False)
+        self.update_competitor_rating()
+
+    def update_competitor_rating(self):
+        # The rating of a competitor is a value (int or None). Older files have an object
+        # {"list": ..., "rating": ...} there; only its value is kept.
+        for tournament in self.chessjson.get("event", {}).get("tournaments", []):
+            for competitor in tournament.get("competitors", []):
+                for cmp in [competitor] + competitor.get("cplayers", []):
+                    if isinstance(cmp.get("rating"), dict):
+                        cmp["rating"] = cmp["rating"].get("rating")
+
+    # format.ratingUsed says which rating a competitor has, separately for pairing (the
+    # initial order) and for the rating-based tie-breaks:
+    #   {"pairing":  {"ratingList": ["TRF", "ITA"], "select": "max"},
+    #    "tiebreak": {"ratingList": ["TRF", "ITA"], "select": "max"}}
+    # select: first (the first list, rated or not), rated (the first list the player is
+    # rated in), max, min, none (no rating).
+
+    # Record 172 (TRF-2026): code -> (select, national list first)
+    rating_methods = {
+        "FIDE":  ("first", False),
+        "NRO":   ("first", True),
+        "FIDON": ("rated", False),
+        "NIDOF": ("rated", True),
+        "HBFN":  ("max",   False),
+        "LBFN":  ("min",   False),
+        "OTHER": ("none",  False),
+    }
+
+    def rating_rule_from_method(self, method, fidelist, natlist):
+        method = {"FIDEON": "FIDON"}.get(method, method)    # spelling found in test files
+        if method not in self.rating_methods:
+            return None
+        select, natfirst = self.rating_methods[method]
+        lists = [natlist, fidelist] if natfirst else [fidelist, natlist]
+        return {"ratingList": lists, "select": select}
+
+    def rating_method_from_rule(self, rule, fidelist):
+        # The 172 code and the national list of a rule, None if no code describes it
+        if not isinstance(rule, dict):
+            return None
+        lists = rule.get("ratingList", [])
+        if len(lists) != 2 or fidelist not in lists or lists[0] == lists[1]:
+            return None
+        natlist = lists[1] if lists[0] == fidelist else lists[0]
+        for method, (select, natfirst) in self.rating_methods.items():
+            if select == rule.get("select") and (select in ["max", "min", "none"] or natfirst == (lists[0] == natlist)):
+                return (method, natlist)
+        return None
+
+    def select_rating(self, profile, rule):
+        # The rating a rule from format.ratingUsed gives a player, None when unrated
+        values = []
+        for name in rule.get("ratingList", []):
+            ratings = [entry.get("rating") for entry in profile.get("rating", []) if entry.get("list") == name]
+            values.append(ratings[0] if ratings and ratings[0] else None)
+        select = rule.get("select", "first")
+        rated = [value for value in values if value is not None]
+        if select == "first":
+            return values[0] if values else None
+        if select == "rated":
+            return rated[0] if rated else None
+        if select == "max":
+            return max(rated) if rated else None
+        if select == "min":
+            return min(rated) if rated else None
+        return None
         
 
     def tournament_getvalue(self, tournamentno, key):
@@ -219,7 +293,7 @@ class chessjson:
             "lastName": lastName,
             "sex": "u",
             "federation": "",
-            "fideName": lastName + ", " + firstName,
+            "fideName": ", ".join(name for name in [lastName, firstName] if name),
         }
         pid = self.append_profile(profile)
         return pid
@@ -455,7 +529,7 @@ class chessjson:
     # This function returns the value of a regulation for a given tournament and round, 
     # or the event regulation if the tournament regulation is not found.
 
-    def get_parameter_dict(self, tournament, key, rnd=0):
+    def get_parameter_dict(self, tournament, key, rnd=0, clamp=False):
         event_parameters = ["fullName", 
                             "tournamentHandler"]
         event_regulations = ["site", 
@@ -474,11 +548,12 @@ class chessjson:
                              "teamSequence", 
                              "pairingSystem",
                              "acceleration",
-                             "maxMeets"]
+                             "maxMeets",
+                             "ratingUsed"]
         schedule_parameters = ["roundNo", 
                                "numRounds", 
                                "site", 
-                               "ratingList", 
+                               "fideList", 
                                "scoreSystem", 
                                "timeControl", 
                                "startDate", 
@@ -495,14 +570,21 @@ class chessjson:
             return tournament
         elif rnd == 0 and key in format_parameters:
             return tournament["format"]
-        elif key in schedule_parameters:
-            return tournament["schedule"][rnd]
+        elif key in schedule_parameters and rnd >= 0:
+            # schedule[n] is round n. Reading a round after the last entry gives the last
+            # entry (clamp); round -1 does not wrap around to the end of the list.
+            schedule = tournament["schedule"]
+            if rnd >= len(schedule):
+                if not clamp or len(schedule) == 0:
+                    return None
+                rnd = len(schedule) - 1
+            return schedule[rnd]
         return None
 
     def get_parameter(self, tournament, key, rnd=0, default=None):
         # if not isinstance(rnd, int): breakpoint()
         while True:
-            dictory = self.get_parameter_dict(tournament, key, rnd)
+            dictory = self.get_parameter_dict(tournament, key, rnd, clamp=True)
             if dictory is None:
                 # breakpoint()
                 return default

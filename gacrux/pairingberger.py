@@ -45,7 +45,7 @@ class pairing_berger(pairing):
         self.rules = self.BERGER_RULES[0]
         competitors = self.numcompetitors
         self.cycle = competitors + competitors % 2 -1
-        pairingsystems = self.chessfile.get_regulation(tournament, "pairingSystem", default=[])
+        pairingsystems = self.chj.get_parameter(tournament, "pairingSystem", default=[])
         self.fide = "fide" in pairingsystems
         self.gacrux = "gacrux" in pairingsystems
         self.reverse = "reverse" in pairingsystems

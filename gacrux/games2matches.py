@@ -454,11 +454,19 @@ class games2matches():
 
             elif "white" not in tmatch:
                 w0 = self.parent.get_result_cid(cgames[tmatch["games"][0]], "white")
-                wr = self.parent.get_result_res(cgames[tmatch["games"][0]], "white")
+                wr = self.team_bye_result(tmatch)
                 tmatch.update({"white": {"cid":  cteam[w0]}, "black": None, "played": wr == "P"})
                 #print("R", tmatch)
+    # The result of a team that has only games without an opponent in a round (a bye).
+    # Its players' games may differ: those on the boards of a pairing-allocated-bye
+    # carry a "U" (P), an absent player a "-" (Z). The team has the PAB if any player
+    # has it, whatever the order of the players.
+    def team_bye_result(self, tmatch):
+        results = [self.parent.get_result_res(self.cgames[game], "white") for game in tmatch["games"]]
+        return "P" if "P" in results else results[0]
+
     # Decide score
-        
+
     
     def decide_score(self):
         matches = self.matches 
@@ -507,7 +515,7 @@ class games2matches():
                     tmatch["white"].update({"result": loss})
                     tmatch["black"].update({"result": loss})
             elif self.parent.get_result_res(tmatch, "white", default=None) is None:
-                wr = self.parent.get_result_res(cgames[tmatch["games"][0]], "white")
+                wr = self.team_bye_result(tmatch)
                 tmatch["white"].update({"result": wr})
         # with open('c:/temp/matches.json', 'w') as f:
         #    json.dump(matches, f, indent=2)

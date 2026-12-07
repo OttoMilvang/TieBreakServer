@@ -72,6 +72,23 @@ class drawresult:
             return "+"
         return "-"
 
+    def game(self, rw, rb):
+        # The result of one game played over the board: W, D or B (black wins)
+        res = self.prob(rw, rb)
+        rand = random.random()
+        if rand < res[0]:
+            return "W"
+        if rand < res[0] + res[1]:
+            return "D"
+        return "B"
+
+    def chance(self, p):
+        # True with probability p
+        return random.random() < p
+
+    def gauss(self, sigma):
+        return random.gauss(0.0, sigma)
+
     def has_bye(self):
         rand = random.random() 
         if rand < self.zpb:

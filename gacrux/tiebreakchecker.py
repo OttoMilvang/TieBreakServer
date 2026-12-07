@@ -130,7 +130,7 @@ class tiebreakchecker(commonmain):
         if chessfile.get_status() == 0:
             tournament = chessfile.get_tournament(self.tournamentno)
             if self.tournamentno > 0:
-                tb = tiebreak(tournament, params["current_round"], params)
+                tb = tiebreak(tournament, params["current_round"], params, chessfile.all_pids())
                 chessfile.result = tb.compute_tiebreaks(tournament, params)
             else:
                 chessfile.result = {}

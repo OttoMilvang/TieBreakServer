@@ -55,7 +55,7 @@ class trf2json(chessjson.chessjson):
             {"id": "142", "read": self.parse_trf_numrounds,     "write": self.output_trf_numrounds,     "desc": "Number of rounds"},
             {"id": "152", "read": self.parse_trf_initialcolor,  "write": self.output_trf_topcolor,      "desc": "Initial-colour"},
             {"id": "162", "read": self.parse_trf_gamescore,     "write": self.output_trf_gamescore,     "desc": "Game score system"},
-            {"id": "172", "read": self.parse_trf_natsupport,    "write": self.output_trf_noop,          "desc": "National support"},
+            {"id": "172", "read": self.parse_trf_natsupport,    "write": self.output_trf_natsupport,        "desc": "National support"},
             {"id": "182", "read": self.parse_trf_ttype,         "write": self.output_trf_tornament_info,"desc": "Pairing Controller Identifier"},
             {"id": "192", "read": self.parse_trf_typetournament,"write": self.output_trf_typetournament,"desc": "Encoded Type Of Tournament"},
             {"id": "202", "read": self.parse_tiebreaks202,      "write": self.output_trf_noop,          "desc": "FIDE Tie-Breaks used to break ties"},
@@ -64,7 +64,7 @@ class trf2json(chessjson.chessjson):
             {"id": "352", "read": self.parse_colorsequence,     "write": self.output_trf_tornament_info,"desc": "Colour sequence (W or B) for boards in team competitions"},
             {"id": "362", "read": self.parse_trf_matchscore,    "write": self.output_trf_matchscore,    "desc": "Scoring point system for teams"},
             {"id": "001", "read": self.parse_trf_player,        "write": self.output_trf_player,        "desc": "Player section"},
-            {"id": "FID", "read": self.parse_trf_natrating,     "write": self.output_trf_noop,          "desc": "National Rating Support"},
+            {"id": "FID", "read": self.parse_trf_natrating,     "write": self.output_trf_natrating,         "desc": "National Rating Support"},
             {"id": "310", "read": self.parse_trf_team,          "write": self.output_trf_team,          "desc": "Team section"},
             {"id": "013", "read": self.parse_trf_team,          "write": self.output_trf_noop,          "desc": "Team section"},
             {"id": "250", "read": self.parse_trf_accelerated,   "write": self.output_trf_accelerated,   "desc": "Accelerated Round"},
@@ -187,9 +187,7 @@ class trf2json(chessjson.chessjson):
         self.cboard[0] = 0
 
         self.national = {
-            "federation": "FID", 
-            "mode": "FIDE", 
-            "func": helpers.rating_fide
+            "federation": "FID",    # record id of the NRS records, set by record 172
         }
 
     # ==============================
@@ -206,7 +204,8 @@ class trf2json(chessjson.chessjson):
         self.scores = scoresystem.scoresystem(self)
         tournament = self.add_tournament(1, False, 0)
         self.chessjson["origin"] = "trf2json ver. " + version.__version__
-        self.add_ratinglist("TRF")
+        self.add_ratinglist("TRF", "Unknown, imported from TRF file")
+        self.put_parameter(tournament, "fideList", "TRF")  # the FIDE ratings of record 001
 
         self.all_lines = self.read_all_lines(tournament, alines, verbose)
         if self.get_status() == 401:
@@ -355,6 +354,8 @@ class trf2json(chessjson.chessjson):
                 self.pids = self.all_pids()
                 self.check_player_section(tournament)
                 trfid = self.national["federation"] # This is next record
+        elif trfkey == self.national["federation"]:
+                self.update_rating_used(tournament)
         elif trfkey == "013":
                 if (self.get_parameter(tournament, "teamTournament", default=False) and len(self.pcompetitors) > 0
                         and len(self.tcompetitors) == 0 and len(self.bcompetitors) == 0):
@@ -767,7 +768,7 @@ class trf2json(chessjson.chessjson):
             "present": startno > 0,
             "gamePoints": gamePoints,
             "rank": helpers.parse_int(line[85:89]),
-            "rating": profile["rating"][0] if rating > 0 else None,
+            "rating": rating if rating > 0 else None,
         }
         score = {"sum": gamePoints, "cid": startno, "W": 0, "D": 0, "L": 0, "P": 0, "A": 0, "U": 0, "Z": 0}
         self.gamescores.append(score)
@@ -1039,49 +1040,71 @@ class trf2json(chessjson.chessjson):
         self.scores.add_scoresystem(scoretype, scoresystem)
 
     def parse_trf_natsupport(self, tournament, line):
-        national = self.national
-        national["federation"] = line[4:7].strip()
-        national["mode"] = line[8:13].strip()
-        # match national["mode"]:
-        if national["mode"] == "FIDE":
-            national["func"] = helpers.rating_fide
-        elif national["mode"] == "NRO":
-            national["func"] = helpers.rating_nro
-        elif national["mode"] == "FIDON":
-            national["func"] = helpers.rating_fidon
-        elif national["mode"] == "NIDOF":
-            national["func"] = helpers.rating_nidof
-        elif national["mode"] == "HBFN":
-            national["func"] = helpers.rating_hbfn
-        elif national["mode"] == "LBFN":
-            national["func"] = helpers.rating_lbfn
-        elif national["mode"] == "OTHER":
-            national["func"] = helpers.rating_other
-        else:
-            self.put_status(472, "parse_trf_nationalsupport: " + national["mode"] + " not matched")
-        self.add_ratinglist(national["federation"])
+        # Record 172: the federation of the NRS records and the method that ranks the
+        # participants. It becomes format.ratingUsed, the same rule for pairing and for
+        # the tie-breaks, since TRF does not tell them apart.
+        federation = line[4:7].strip()
+        method = (line[8:].split() or [""])[0]   # 5 characters in TRF-2026; test files have FIDEON
+        self.national["federation"] = federation
+        self.add_ratinglist(federation, "imported from TRF file")
+        fidelist = self.get_parameter(tournament, "fideList", 0, default="TRF")
+        rule = self.rating_rule_from_method(method, fidelist, federation)
+        if rule is None:
+            self.put_status(472, "parse_trf_nationalsupport: " + method + " not matched")
+            return
+        self.put_parameter(tournament, "ratingUsed", {"pairing": rule, "tiebreak": dict(rule)})
 
     def parse_trf_natrating(self, tournament, line):
+        # National Rating Support: the rating and the player's data in another list.
+        # Fields left blank are the same as in record 001.
+        federation = line[0:3]
         startno = helpers.parse_int(line[4:8])
-        rating = helpers.parse_int(line[48:52])
-        if rating == 0:
-            rating = None
-
-        fideName = line[14:47].rstrip()
-        names = fideName.split(",")
-        while len(names) < 2:
-            names.append("")
-        title = line[10:13].strip()
         competitor = self.pcompetitors[startno]
         profile = self.pids[competitor["profileId"]]
-        profile["lastName"] = names[0].strip()
-        profile["lfirstName"] = names[1].strip()
-        profile["sex"] = line[9:10]
-        rating = {"list": self.national["federation"], "rating": rating} if rating is not None else None
-        if rating is not None:
-            profile["rating"].append(rating)
-        competitor["rating"] = self.national["func"](competitor["rating"], rating)
+        entry = {"list": federation}
+        rating = helpers.parse_int(line[48:52])
+        if rating > 0:
+            entry["rating"] = rating
+        classification = line[10:13].strip()
+        if classification:
+            entry["category"] = classification
+        profile["rating"] = [r for r in profile["rating"] if r.get("list") != federation] + [entry]
+        name = line[14:47].rstrip()
+        if name.strip():
+            # The national name; the name of record 001 stays in fideName
+            names = name.split(",")
+            profile["lastName"] = names[0].strip()
+            profile["firstName"] = ",".join(names[1:]).strip()
+        origin = line[53:56].strip()
+        if origin:
+            profile["clubName"] = origin
+        localid = line[57:68].strip()
+        if localid:
+            profile["localId"] = helpers.parse_int_or_str(localid)
+        sex = line[9:10].strip()
+        if sex and sex.lower() != profile.get("sex", "").strip().lower():
+            self.put_warning("Player " + str(startno) + ": sex in the " + federation + " record differs from record 001, record 001 is used")
+        # Record 001 often gives only the year (1987 or 1987/00/00). A full date of the
+        # same year in the NRS record then completes it; any other difference is a remark.
+        birth = line[69:79].strip()
+        birth001 = self.p001.get(startno, "")[69:79].strip()
+        if birth:
+            partial001 = len(birth001) <= 4 or birth001[4:].replace("/", "").replace("-", "").strip("0") == ""
+            fullnrs = len(birth) >= 10 and birth[4:].replace("/", "").replace("-", "").strip("0") != ""
+            if birth001 == "" or (partial001 and fullnrs and birth[0:4] == birth001[0:4]):
+                profile["birth"] = helpers.parse_date(birth)
+            elif helpers.parse_date(birth) != profile.get("birth") and not (partial001 and birth[0:4] == birth001[0:4]):
+                self.put_warning("Player " + str(startno) + ": birth date in the " + federation + " record differs from record 001, record 001 is used")
         return 1
+
+    def update_rating_used(self, tournament):
+        # After 001 and NRS: the tournament rating of each player from ratingUsed.pairing
+        rule = self.get_parameter(tournament, "ratingUsed")
+        if not isinstance(rule, dict) or "pairing" not in rule:
+            return
+        for competitor in self.pcompetitors.values():
+            profile = self.pids.get(competitor["profileId"], {})
+            competitor["rating"] = self.select_rating(profile, rule["pairing"])
 
     def parse_trf_absent(self, tournament, line):
         for elem in line[4:].replace(",", " ").replace("/", " ").split(" "):
@@ -1888,11 +1911,17 @@ class trf2json(chessjson.chessjson):
         else:
             players = tournament["competitors"]
         self.players = sorted(players, key=lambda c: c["cid"])
+        decorate = False
         for record in self.trfrecords:
             trfid = record["id"]
             func = record["write"]
+            decorate = decorate or trfid == "001"
             try:
-                all_lines += func(tournament, record["id"])
+                text = func(tournament, record["id"])
+                if decorate and text:
+                    # From 001 on, each group of records gets a blank line and a ### header
+                    all_lines += "\n" + self.trf_header(trfid, text)
+                all_lines += text
                 # all_lines += self.output_line(tournament, record["id"])
             except Exception:
                 if verbose:
@@ -1901,6 +1930,91 @@ class trf2json(chessjson.chessjson):
                 return ""
         return all_lines
 
+
+    # Column header (### line) written above a group of records.
+    # A header is a fixed part, and for records with a variable number of fields,
+    # a repeated unit (unit(i) for field i = 1, 2, ...) of fixed width. The number of
+    # units is taken from the longest line written, so the header covers all fields.
+    TRF_HEADERS = {
+        "001": ("### SSSS sTTT NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN RRRR FFF IIIIIIIIIII BBBB/BB/BB PPPP RRRR",
+                lambda i: "  " + str(i % 10) * 4 + " " + str(i % 10) + " " + str(i % 10)),
+        "310": ("### SSS NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN FFFFF EEEEEE MMMMMM GGGGGG RRR ",
+                lambda i: " " + (f"PPP{i}" if i < 10 else f"PP{i}")),
+        "250": ("### MMMM GGGG RRF RRL PPPF PPPL", None),
+        "260": ("### RR1 RRL", lambda i: f" TOI{i}" if i < 10 else f" TO{i}"),
+        "240": ("### T RRR", lambda i: f" TOI{i}" if i < 10 else f" TO{i}"),
+        "320": ("### MMMM GGGG", lambda i: " " + str(i % 10) * 3),
+        "330": ("### TT RRR WWW BBB", None),
+        "299": ("### T  MMMM  GGGG  RRR", lambda i: f" TOI{i}" if i < 10 else f" TO{i}"),
+        "300": ("### RRR TT1 TT2", lambda i: f" PPP{i}" if i < 10 else f" PP{i}"),
+    }
+
+    def trf_header(self, trfid, text):
+        if trfid not in self.TRF_HEADERS:
+            return ""
+        (base, unit) = self.TRF_HEADERS[trfid]
+        if unit is None:
+            return base + "\n"
+        width = len(unit(1))
+        longest = max(len(line.rstrip()) for line in text.splitlines())
+        count = max(0, -(-(longest - len(base)) // width))
+        return base + "".join(unit(i) for i in range(1, count + 1)) + "\n"
+
+    def fide_rating(self, tournament, cmp):
+        # Record 001 holds the FIDE rating: the rating in the profile from the FIDE list in
+        # force when the tournament started (schedule[0]), 0 if the player has none there.
+        # Without a FIDE list the tournament rating is written.
+        fidelist = self.get_parameter(tournament, "fideList", 0, default="")
+        if not fidelist:
+            return cmp.get("rating") or 0
+        profile = self.profiles.get(cmp["profileId"], {})
+        ratings = [r["rating"] for r in profile.get("rating", []) if r.get("list") == fidelist]
+        return ratings[0] if ratings and ratings[0] else 0
+
+    def national_method(self, tournament):
+        # (172 code, national list) for ratingUsed.pairing, None if no code describes it
+        fidelist = self.get_parameter(tournament, "fideList", 0, default="")
+        rule = self.get_parameter(tournament, "ratingUsed")
+        if not fidelist or not isinstance(rule, dict):
+            return None
+        return self.rating_method_from_rule(rule.get("pairing"), fidelist)
+
+    def output_trf_natsupport(self, tournament, trfkey):
+        method = self.national_method(tournament)
+        if method is None:
+            return ""
+        return f"172 {method[1]:<3} {method[0]}\n"
+
+    def output_trf_natrating(self, tournament, trfkey):
+        # One NRS record for each player in the national list; written only with record
+        # 172, which TRF-2026 makes mandatory when there are NRS records.
+        method = self.national_method(tournament)
+        if method is None:
+            return ""
+        natlist = method[1]
+        text = ""
+        for cmp in self.players:
+            profile = self.profiles[cmp["profileId"]]
+            entries = [r for r in profile.get("rating", []) if r.get("list") == natlist]
+            if not entries:
+                continue
+            entry = entries[0]
+            lastname = profile.get("lastName", "")
+            firstname = profile.get("firstName", "")
+            name = lastname + (", " + firstname if firstname else "")
+            if name.replace(" ", "") == profile.get("fideName", name).replace(" ", ""):
+                name = ""   # the same as record 001
+            localid = profile.get("localId", "")
+            line = (
+                f"{natlist:<3} {cmp['cid']:>4}  "
+                + f"{entry.get('category', ''):>3} "
+                + f"{name:<33} "
+                + f"{entry.get('rating') or 0:>4} "
+                + f"{profile.get('clubName', ''):<3} "
+                + f"{localid if localid not in (None, 0) else '':>11}"
+            )
+            text += line.rstrip() + "\n"
+        return text
 
     def output_trf_noop(self, tournament, trfkey):
         return ""
@@ -1918,6 +2032,10 @@ class trf2json(chessjson.chessjson):
 
         # A file may carry games (byes, most often) beyond the current round.
         maxround = max([tournament["currentRound"]] + [game["round"] for game in tournament["gameList"]])
+        # In a team tournament a player's games without an opponent are not byes of his
+        # own (the team has the bye): one on a board of a match is a forfeit on an empty
+        # board (+ or -), and one off the boards means the player was not paired (-).
+        teamtournament = self.get_parameter(tournament, "teamTournament", default=False)
         t001 = ""
         for cmp in self.players:
             profile = self.profiles[cmp["profileId"]]
@@ -1929,12 +2047,12 @@ class trf2json(chessjson.chessjson):
                 + f"{profile['sex']:1}"
                 + f"{profile['fideTitle'] if 'fideTitle' in profile else '':>3} "
                 + f"{helpers.format_name(profile):<33} "
-                + f"{cmp['rating']['rating'] if 'rating' in cmp and cmp['rating'] is not None and cmp['rating'].get('rating', 0) > 0 else '':>4} "
+                + f"{self.fide_rating(tournament, cmp):>4} "
                 + f"{profile['federation'] if 'federation' in profile else '':<3} "
                 + f"{profile['fideId'] if 'fideId' in profile and str(profile['fideId']) != '0' else '':>11} "
-                + f"{profile['birth'] if 'birth' in profile else '':>10} "
-                + f"{cmp['gamePoints']:>4.1f} "
-                + f"{cmp['rank']:>4}"
+                + f"{str(profile.get('birth') or '').replace('-', '/'):>10} "   # TRF: YYYY/MM/DD
+                + f"{cmp.get('gamePoints') or 0:>4.1f} "
+                + f"{cmp.get('rank') or 0:>4}"
             )
             games = sorted([game for game in tournament["gameList"] if self.get_result_cid(game, "white") == cmp["cid"] or self.get_result_cid(game, "black") == cmp["cid"]], key=lambda c: c["round"])
             for rnd in range(1, maxround + 1):
@@ -1951,7 +2069,12 @@ class trf2json(chessjson.chessjson):
                         else:
                             opp = "0000"
                             col = "-"
-                            res = unpl[played][self.get_result_res(game, "white")]
+                            if teamtournament and not game["played"] and game.get("board", 0) > 0:
+                                res = paired["unplayed"][self.get_result_res(game, "white")]
+                            elif teamtournament and self.get_result_res(game, "white") == "Z":
+                                res = "-"
+                            else:
+                                res = unpl[played][self.get_result_res(game, "white")]
                     else:
                         opp = self.get_result_cid(game, "white")
                         col = "b"
@@ -1975,8 +2098,8 @@ class trf2json(chessjson.chessjson):
             team = self.teams[cmp["teamId"]]
             line = (
                 f"310 {cmp['cid']:>3} "
-                + f"{team.get('teamName', ''):<32} "
-                + f"{team.get('nickName', ''):<5} " 
+                + f"{team.get('teamName', '')[:32]:<32} "     # columns 9-40
+                + f"{team.get('nickName', '')[:5]:<5} " 
                 + f"{team.get('strength', ''):>6} "
                 + f"{cmp.get('matchPoints', tb.cmps[cmp['cid']]['tiebreakScore'][0]):>6.1f} "
                 + f"{cmp.get('gamePoints', tb.cmps[cmp['cid']]['tiebreakScore'][1]):>6.1f} "
@@ -2014,7 +2137,7 @@ class trf2json(chessjson.chessjson):
         if trfkey == "062":
             line = trfkey + " " + str(len(self.players)) + "\n"
         elif trfkey == "072":
-           line = trfkey + " " + str(len([c for c in self.players if "rating" in c and c["rating"] is not None and c["rating"].get("rating", 0) > 0])) + "\n"
+           line = trfkey + " " + str(len([c for c in self.players if self.fide_rating(tournament, c) > 0])) + "\n"
         elif self.get_parameter(tournament, "teamTournament", default=False) and trfkey == "082":
             line = trfkey + " " + str(len(tournament["competitors"])) + "\n"
         else:
@@ -2041,12 +2164,13 @@ class trf2json(chessjson.chessjson):
                arbiters = self.get_parameter(tournament, "arbiters", 0)
             if arbiters is not None:
                 profile = arbiters.get("chiefArbiter", 0)
-                if profile > 0:
-                    line = "102 " + self.format_arbiter(self.profiles[profile]) + "\n"
+                if profile > 0 and (name := self.format_arbiter(self.profiles[profile])):
+                    line = "102 " + name + "\n"
         elif trfkey == "112":
             if (arbiters := self.get_parameter(tournament, "arbiters", 0)) is not None:
-                for arbiter in arbiters["arbiters"]:
-                    line += "112 " + self.format_arbiter(self.profiles[arbiter]) + "\n"
+                for arbiter in arbiters.get("arbiters", []):  # a chief arbiter may be given alone
+                    if name := self.format_arbiter(self.profiles[arbiter]):
+                        line += "112 " + name + "\n"
         return line
             
     def format_arbiter(self, profile):
@@ -2128,7 +2252,15 @@ class trf2json(chessjson.chessjson):
         pairingSystem = self.get_parameter(tournament, "pairingSystem")
         if pairingSystem is None:
             return ""
-        acceleration = "BAKU" if "BAKU" in self.get_parameter(tournament, "acceleration", default="").upper() else ""       
+        acceleration = "BAKU" if "BAKU" in self.get_parameter(tournament, "acceleration", default="").upper() else ""
+        if len(pairingSystem) > 0 and pairingSystem[0] == "fideteam":
+            # "-m fideteam-gp" names only what differs from the defaults of C.04.6:
+            # type A colour preferences (art. 1.7) and match points + game points (art. 1.2.2)
+            pairingSystem = list(pairingSystem)
+            if not any(token in ["typea", "typeb", "nocolor"] for token in pairingSystem):
+                pairingSystem.append("typea")
+            if not any(token in ["mp+gp", "gp+mp", "mp", "gp"] for token in pairingSystem):
+                pairingSystem.append("mp+gp")
         for key, value in self.code192.items():
             if set(pairingSystem) == set(value["pairingSystem"]) and acceleration in key.upper():
                 line = "192 " + key + "\n"

@@ -726,20 +726,29 @@ class pairing_fideteam(pairing):
         return npairs
 
     """
-    tpn_of_the_field - art. 1.1.1, "each team must have a different TPN, from 1 to the
-    number of teams"
+    tpn_of_the_field - the TPNs of round 1, art. 1.1
 
-    The TPN of a team is its fixed place in the order supplied to the engine, absent teams
-    included. Art. 1.1.2 leaves the assignment to the rules of the competition, or
-    otherwise to the Chief Arbiter, and art. 1.1.3 keeps it unchanged once made, so the
-    number is held rather than derived from the standings. crosstable.list_edges writes
-    exactly these numbers onto the competitors; they are needed here before the crosstable
-    exists.
+    A TPN is given only to the teams that have registered to play a round (see
+    crosstable.assign_tpn), so in round 1 they are the teams that took part in a match of
+    round 1 - played, or with an opponent, or the pairing-allocated-bye - numbered in the
+    initial order. A team with only a requested bye or an absence in round 1 holds no
+    number there. get_topcolor needs these numbers before the crosstable exists.
     """
 
     def tpn_of_the_field(self, tournament):
         key = "rank" if self.rank == "rnk" else "cid"
-        order = sorted(tournament["competitors"], key=lambda team: team.get(key, 0))
+        registered = set()
+        for match in tournament.get("matchList", []):
+            if match.get("round") != 1:
+                continue
+            (white, black) = (self.get_match_cid(match, "white"), self.get_match_cid(match, "black"))
+            # a pairing-allocated-bye is recorded as played (games2matches)
+            if match.get("played", False) or (white > 0 and black > 0):
+                registered.update(cid for cid in (white, black) if cid > 0)
+        order = sorted(
+            (team for team in tournament["competitors"] if team["cid"] in registered),
+            key=lambda team: team.get(key, 0),
+        )
         return {team["cid"]: place for place, team in enumerate(order, start=1)}
 
     """

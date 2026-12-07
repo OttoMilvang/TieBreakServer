@@ -36,6 +36,29 @@ def ComputeExpectedScore(ratingPlayer, ratingOpponent):
 
 
 #
+# Expected score for a rating change, FIDE Rating Regulations B.02 art. 8.3.1:
+# "A difference in rating of more than 400 points shall be counted for rating
+# purposes as though it were a difference of 400 points for players rated below
+# 2650. For players rated 2650 and above, the difference between ratings shall be
+# used in all cases."
+# ComputeExpectedScore itself is left without the 400-point rule, since the
+# tie-breaks (PTP) use the full table.
+#
+
+RATING_DIFF_CAP = 400
+RATING_DIFF_CAP_LIMIT = 2650
+
+
+def ComputeRatingChangeExpectedScore(ratingPlayer, ratingOpponent):
+    if ratingPlayer is None or ratingOpponent is None:
+        return None
+    diff = ratingOpponent - ratingPlayer
+    if ratingPlayer < RATING_DIFF_CAP_LIMIT:
+        diff = max(-RATING_DIFF_CAP, min(RATING_DIFF_CAP, diff))
+    return ComputeExpectedScore(ratingPlayer, ratingPlayer + diff)
+
+
+#
 # Compute Ecpected Score baed on own rating
 #
 
@@ -83,7 +106,7 @@ def ComputeTournamentPerformanceRating(score, ratingsopp, norm=""):
     if len(tnorm) > 0:
         rfloor = {"GM": 2200, "IM": 2050, "WGM": 2000, "WIM": 1850}
         sortopp = sorted(ratingsopp)
-        ratingsopp = [max(rfloor[norm], sortopp[0])] + sortopp[1:]
+        ratingsopp = [max(rfloor[tnorm], sortopp[0])] + sortopp[1:]
     score100 = int(round(score * 100))
     scr = int(round(score100 / num + 0.000001))
     return ComputeAverageRatingOpponents(ratingsopp) + fidetables.ScoreToDp[scr]
