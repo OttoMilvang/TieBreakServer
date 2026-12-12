@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pairing checker - Gacrux</title>
+  <meta name="description" content="Check the pairings of a chess tournament file (TRF, Tournament Service, JSON) against the FIDE Dutch, Berger and FIDE team pairing systems.">
+  <meta name="keywords" content="Chess, tournament, pairing, Dutch system, FIDE, TRF">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1530'/%3E%3Cpath d='M16 4 18 14 28 16 18 18 16 28 14 18 4 16 14 14Z' fill='%23ff9d5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../app.css">
+  <link rel="stylesheet" href="pairing.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="../"><span class="brand-star" aria-hidden="true">&#10022;</span> Gacrux</a>
+    <span class="topbar-title">Pairing checker</span>
+    <nav class="topbar-nav">
+      <a href="../tbs/tbs.html">Tie-break calculator</a>
+      <a href="../">Home</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <!-- Settings -->
+    <aside class="panel">
+      <form id="settings" novalidate>
+
+        <fieldset>
+          <legend>Tournament file</legend>
+          <label class="dropzone" id="dropzone" for="file">
+            <input type="file" id="file" accept=".trf,.trfx,.txt,.trx,.jch,.json">
+            <span class="dropzone-main">Choose a file</span>
+            <span class="dropzone-hint">or drop it here &middot; TRF, Tournament Service, JSON</span>
+            <span class="dropzone-file" id="filename" hidden></span>
+          </label>
+          <div class="field">
+            <label for="encoding">Character set</label>
+            <select id="encoding">
+              <option value="auto" selected>Detect automatically</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="latin1">Latin-1 (ISO 8859-1)</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pairing method</legend>
+          <select id="method" aria-label="Pairing method">
+            <option value="" selected>Read from tournament file</option>
+            <option value="dutch">Dutch system</option>
+            <option value="berger">Berger tables</option>
+            <option value="fideteam">FIDE team system</option>
+          </select>
+          <div class="field" id="variantbox" hidden>
+            <label for="variant">Variant</label>
+            <select id="variant"></select>
+          </div>
+          <p class="hint" id="filemethod" hidden></p>
+          <details class="more">
+            <summary>More options</summary>
+            <div class="field">
+              <label for="topcolor">Colour on top board, round 1</label>
+              <select id="topcolor">
+                <option value="" selected>Read from tournament file</option>
+                <option value="w">White</option>
+                <option value="b">Black</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="maxmeets">Maximum number of meetings</label>
+              <input type="number" id="maxmeets" min="1" step="1" inputmode="numeric" placeholder="From file (normally 1)">
+            </div>
+          </details>
+        </fieldset>
+
+        <fieldset>
+          <legend>Round</legend>
+          <select id="round" aria-label="Round" disabled>
+            <option value="all">All rounds</option>
+          </select>
+
+          <div class="field" id="exchangebox" hidden>
+            <label for="exchange">Test other pairs</label>
+            <input type="text" id="exchange" class="mono" autocomplete="off" spellcheck="false" placeholder="44-58, 47-46, 43-47">
+            <p class="hint">Replace pairs in the round with these, e.g. if the round has 43-46, 47-58 and 44-75, enter <code>44-58, 47-46, 43-47</code>. The same players must be in both.</p>
+          </div>
+
+          <div class="field" id="unpairedbox" hidden>
+            <label for="unpaired">Not to be paired</label>
+            <input type="text" id="unpaired" class="mono" autocomplete="off" spellcheck="false" placeholder="3, 17, 24">
+            <p class="hint">Start numbers, separated by commas.</p>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="calc" id="run" disabled>Check pairing</button>
+      </form>
+    </aside>
+
+    <!-- Results -->
+    <main class="results" aria-live="polite">
+
+      <div class="status" id="status" hidden></div>
+
+      <div class="empty" id="empty">
+        <noscript><p><strong>This page requires JavaScript.</strong></p></noscript>
+        <p class="empty-title">Upload a tournament file to start</p>
+        <p>Choose the pairing method and a round to the left. <em>Check pairing</em> compares the pairing in the file with the pairing Gacrux makes, round by round. Choose the next round to let Gacrux pair it.</p>
+      </div>
+
+      <section class="report" id="report" hidden>
+        <header class="report-head">
+          <div>
+            <h1 id="eventname"></h1>
+            <p class="meta" id="eventmeta"></p>
+          </div>
+          <div class="group" id="groupbox" hidden>
+            <label for="group">Tournament</label>
+            <select id="group"></select>
+          </div>
+        </header>
+
+        <div class="report-bar">
+          <h2 id="resulttitle">Rounds</h2>
+          <div class="check" id="summarybox" hidden>
+            <span class="badge" id="summary"></span>
+            <button type="button" class="linkbutton" id="toggleall">Open all</button>
+          </div>
+        </div>
+
+        <p class="hint" id="readyhint">Press <em>Check pairing</em> to check the rounds.</p>
+        <div id="rounds"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="appfooter">
+    Questions and comments: Otto Milvang &lt;<a href="mailto:tbs@gacrux.no">tbs@gacrux.no</a>&gt;
+    &middot; <a href="https://github.com/OttoMilvang/TieBreakServer">Source on GitHub</a>
+  </footer>
+
+</body>
+</html>

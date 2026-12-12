@@ -483,7 +483,10 @@ class pairingchecker(commonmain):
             result["check"] = complete and result["pairs"] == result["current"]
             result["pairing"] = pairing
             result["analysis"] = analysis
-            result["competitors"] = pcompetitors if len(pcompetitors) >= len(acompetitors) else acompetitors
+            competitors = pcompetitors if len(pcompetitors) >= len(acompetitors) else acompetitors
+            # The BLOB (cid n+1) is an internal node for all players below the score level; leave it out
+            blob = getattr(pairingengine.crosstable, "BLOB", None)
+            result["competitors"] = [c for c in competitors if c["cid"] != blob]
             result["level2score"] = pairingengine.crosstable.level2score,
  
         # chessfile.chessjson["status"]["code"] = 1
@@ -555,6 +558,15 @@ class pairingchecker(commonmain):
         if chessfile.get_status() == 0:
             if self.tournamentno > 0:
                 tournament = chessfile.get_tournament(self.tournamentno)
+                # Online use (chessserver on a public web server) has a size limit
+                limit = params.get("max_competitors", 0)
+                ncompetitors = len(tournament["competitors"])
+                if limit and ncompetitors > limit:
+                    self.error(506, "The online pairing checker is limited to " + str(limit)
+                               + " players or teams, and this tournament has " + str(ncompetitors) + ".")
+                    self.error(506, "To check it, install Gacrux on your own computer with 'pip install gacrux',"
+                               + " run 'python -m gacrux.webserver' and open http://localhost:6464/ in a browser.")
+                    return
                 currentround = tournament["currentRound"]
                 numrounds = self.chj.get_numrounds(tournament)
                 firstround = lastround = params.get("current_round", -1)

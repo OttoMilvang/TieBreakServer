@@ -104,6 +104,9 @@ class crosstable:
         for pos in range(0, len(tblist)):
             mytb = tb.parse_tiebreak(pos + 1, tblist[pos])
             tb.compute_single_tiebreak(mytb)
+        # 'present' says who is available for the next round to be paired. When an
+        # earlier round is re-paired, the games in the file decide who took part.
+        self.usepresent = rnd > tb.lastplayedround
         return tb.cmps
 
     def list_edges(self, cmps, maxmeets, topcolor, prohibited):
@@ -143,7 +146,7 @@ class crosstable:
                 "top": tbval[TOP]["val"] if tbval else False,
                 "cop": self.color_preference(tbval[COD]["val"], tbval[CSQ]["val"]) if tbval else "  ",
             }
-            if i in cmps and not cmps[i]["present"] and not self.checkonly:
+            if i in cmps and not cmps[i]["present"] and not self.checkonly and getattr(self, "usepresent", True):
                 competitors[i]["rfp"] = False
             opponents[i] = [None] * (size + 1)
 

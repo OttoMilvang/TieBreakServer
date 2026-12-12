@@ -21,6 +21,9 @@ license-files = ["LICENSE"]
 [tool.setuptools]
 packages = ["gacrux"]
 
+[tool.setuptools.package-data]
+gacrux = ["www.gacrux/**/*"]
+
 [project.urls]
 Homepage = "https://github.com/OttoMilvang/TieBreakServer"
 Repository = "https://github.com/OttoMilvang/TieBreakServer"

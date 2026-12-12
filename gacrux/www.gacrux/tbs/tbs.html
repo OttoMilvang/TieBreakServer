@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tie-break calculator - Gacrux</title>
+  <meta name="description" content="Calculate FIDE tie-breaks for a chess tournament file (TRF, Tournament Service, JSON) with detailed calculations.">
+  <meta name="keywords" content="Chess, tournament, Tie break, FIDE, TRF">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1530'/%3E%3Cpath d='M16 4 18 14 28 16 18 18 16 28 14 18 4 16 14 14Z' fill='%23ff9d5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="../"><span class="brand-star" aria-hidden="true">&#10022;</span> Gacrux</a>
+    <span class="topbar-title">Tie-break calculator</span>
+    <nav class="topbar-nav">
+      <a href="tiebreaklist.html" target="_blank">Tie-break list</a>
+      <a href="../pairing/pairing.html">Pairing checker</a>
+      <a href="../">Home</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+
+    <!-- Settings -->
+    <aside class="panel">
+      <form id="settings" novalidate>
+
+        <fieldset>
+          <legend>Tournament file</legend>
+          <label class="dropzone" id="dropzone" for="file">
+            <input type="file" id="file" accept=".trf,.trfx,.txt,.trx,.jch,.json">
+            <span class="dropzone-main">Choose a file</span>
+            <span class="dropzone-hint">or drop it here &middot; TRF, Tournament Service, JSON</span>
+            <span class="dropzone-file" id="filename" hidden></span>
+          </label>
+          <div class="field">
+            <label for="encoding">Character set</label>
+            <select id="encoding">
+              <option value="auto" selected>Detect automatically</option>
+              <option value="utf-8">UTF-8</option>
+              <option value="latin1">Latin-1 (ISO 8859-1)</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Tournament type</legend>
+          <select id="tournamenttype" aria-label="Tournament type">
+            <option value="d" selected>Read from tournament file</option>
+            <option value="s">Swiss pairing</option>
+            <option value="p">Round robin</option>
+          </select>
+        </fieldset>
+
+        <fieldset>
+          <legend>Rank order</legend>
+          <ol class="tblist" id="tblist">
+            <li><label for="tb1">1</label><input id="tb1" list="tbnames" value="PTS" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb2">2</label><input id="tb2" list="tbnames" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb3">3</label><input id="tb3" list="tbnames" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb4">4</label><input id="tb4" list="tbnames" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb5">5</label><input id="tb5" list="tbnames" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb6">6</label><input id="tb6" list="tbnames" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb7">7</label><input id="tb7" list="tbnames" autocomplete="off" spellcheck="false"></li>
+            <li><label for="tb8">8</label><input id="tb8" list="tbnames" autocomplete="off" spellcheck="false"></li>
+          </ol>
+          <p class="hint">Modifiers as in the <a href="tiebreaklist.html" target="_blank">tie-break list</a>, e.g. <code>BH/C1</code>.</p>
+          <datalist id="tbnames">
+            <option value="PTS">Points</option>
+            <option value="MPTS">Match points</option>
+            <option value="GPTS">Game points</option>
+            <option value="DE">Direct encounter</option>
+            <option value="EDE">Extended direct encounter</option>
+            <option value="BH">Buchholz</option>
+            <option value="BH/C1">Buchholz cut 1</option>
+            <option value="FB">Fore Buchholz</option>
+            <option value="AOB">Average of Buchholz</option>
+            <option value="SB">Sonneborn-Berger</option>
+            <option value="ESB">Extended Sonneborn-Berger</option>
+            <option value="PS">Progressive scores</option>
+            <option value="KS">Koya system</option>
+            <option value="ARO">Average rating of opponents</option>
+            <option value="TPR">Tournament performance rating</option>
+            <option value="PTP">Perfect tournament performance</option>
+            <option value="APRO">Average performance of opponents</option>
+            <option value="APPO">Average perfect performance of opponents</option>
+            <option value="WIN">Number of wins</option>
+            <option value="WON">Number of games won</option>
+            <option value="BPG">Games played with black</option>
+            <option value="BWG">Games won with black</option>
+            <option value="REP">Rounds elected to play</option>
+            <option value="BC">Board count</option>
+            <option value="TBR">Top board result</option>
+            <option value="BBE">Bottom board elimination</option>
+            <option value="SSSC">Score strength combination</option>
+            <option value="RTG">Rating</option>
+            <option value="SNO">Start number</option>
+          </datalist>
+        </fieldset>
+
+        <fieldset>
+          <legend>Calculate after round</legend>
+          <input type="number" id="norounds" min="1" step="1" inputmode="numeric" placeholder="All rounds" aria-label="Calculate after round">
+        </fieldset>
+
+        <button type="submit" class="calc" id="calculate" disabled>Calculate rank</button>
+      </form>
+    </aside>
+
+    <!-- Results -->
+    <main class="results" aria-live="polite">
+
+      <div class="status" id="status" hidden></div>
+
+      <div class="empty" id="empty">
+        <noscript><p><strong>This page requires JavaScript.</strong></p></noscript>
+        <p class="empty-title">Upload a tournament file to start</p>
+        <p>The standings are shown at once. Choose the rank order to the left and press <em>Calculate rank</em> to see the tie-breaks, with every step of the calculation.</p>
+      </div>
+
+      <section class="report" id="report" hidden>
+        <header class="report-head">
+          <div>
+            <h1 id="eventname"></h1>
+            <p class="meta" id="eventmeta"></p>
+          </div>
+          <div class="group" id="groupbox" hidden>
+            <label for="group">Tournament</label>
+            <select id="group"></select>
+          </div>
+        </header>
+
+        <div class="report-bar">
+          <h2 id="standingstitle">Standings</h2>
+          <div class="check" id="checkbox" hidden>
+            <span class="badge" id="checkbadge"></span>
+            <label><input type="checkbox" id="showcalc"> Show all tie-break calculations</label>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table class="standings" id="standings"></table>
+        </div>
+        <p class="hint">Click a column heading <span class="sorthint">&#9660;</span> to sort, a TB heading to show its calculation<span id="teamhint" hidden>, and a team to show its boards</span>.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="appfooter">
+    Questions and comments: Otto Milvang &lt;<a href="mailto:tbs@gacrux.no">tbs@gacrux.no</a>&gt;
+    &middot; <a href="https://github.com/OttoMilvang/TieBreakServer">Source on GitHub</a>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,243 @@
+/* Gacrux web site - front page */
+
+:root {
+  --night: #0b1530;
+  --night-2: #16264d;
+  --star: #ffffff;
+  --gacrux: #ff9d5c;        /* Gacrux is a red giant: warm accent */
+  --gacrux-deep: #c9621f;
+  --paper: #f6f5f1;
+  --card: #ffffff;
+  --ink: #1d2433;
+  --ink-soft: #5b6475;
+  --line: #e3e1da;
+  --link: #1f3f8f;
+  --radius: 10px;
+  --content: 860px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+a { color: var(--link); }
+
+/* Parts only for the local server or only for the public web site (see index.html) */
+.is-local .public-only,
+.is-public .local-only { display: none; }
+
+.wrap {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ---------- Hero: the night sky ---------- */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  color: #e8ecf7;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgba(255, 157, 92, 0.18), transparent 60%),
+    linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%);
+}
+
+.hero .sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hero .wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 32px;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 56px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--star);
+}
+
+.hero .lead {
+  margin: 8px 0 20px;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.hero .motto {
+  margin: 0 0 28px;
+  max-width: 34em;
+  font-size: 15px;
+  color: #aab4cf;
+}
+
+.hero .motto em {
+  font-style: normal;
+  color: var(--gacrux);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.button {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.button.primary {
+  background: var(--gacrux);
+  color: var(--night);
+}
+
+.button.primary:hover { background: #ffb37f; }
+
+.button.ghost {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+}
+
+.button.ghost:hover { border-color: #ffffff; }
+
+.cross {
+  width: 190px;
+  height: auto;
+}
+
+/* ---------- Link lists ---------- */
+
+main.wrap {
+  padding-top: 48px;
+  padding-bottom: 24px;
+}
+
+section + section { margin-top: 40px; }
+
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+h2::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gacrux);
+  box-shadow: 0 0 0 3px rgba(255, 157, 92, 0.25);
+}
+
+.links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.links li {
+  display: grid;
+  grid-template-columns: minmax(200px, 16em) 1fr;
+  gap: 4px 24px;
+  padding: 14px 20px;
+}
+
+.links li + li { border-top: 1px solid var(--line); }
+
+.links .title {
+  font-weight: 600;
+}
+
+.links .title a {
+  text-decoration: none;
+}
+
+.links .title a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--gacrux);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.links .also {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.links .desc {
+  color: var(--ink-soft);
+}
+
+.ext::after {
+  content: " \2197";
+  font-size: 0.8em;
+  color: var(--ink-soft);
+}
+
+/* ---------- Footer ---------- */
+
+footer {
+  padding: 32px 0 48px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 700px) {
+  body { font-size: 16px; }
+  .hero .wrap {
+    grid-template-columns: 1fr;
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+  .hero h1 { font-size: 42px; }
+  .cross {
+    position: absolute;
+    top: 14px;
+    right: 20px;
+    width: 60px;
+    opacity: 0.85;
+  }
+  .hero .lead { margin-top: 18px; }
+  .links li {
+    grid-template-columns: 1fr;
+    padding: 12px 16px;
+  }
+}

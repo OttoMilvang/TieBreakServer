@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gacrux - web</title>
+  <meta name="description" content="Gacrux: Swiss pairing and tie-break software for chess tournaments, following the FIDE rules.">
+  <meta name="keywords" content="Chess, tournament, Tie break, Swiss pairing, Berger, FIDE">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1530'/%3E%3Cpath d='M16 4 18 14 28 16 18 18 16 28 14 18 4 16 14 14Z' fill='%23ff9d5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="site.css">
+  <script>
+    // Local (gacrux.webserver on this machine) or a public web server:
+    // shows the .local-only or the .public-only parts of the page.
+    (function () {
+      var h = location.hostname;
+      var local = h === "" || h === "localhost" || h === "[::1]" || h === "::1" ||
+                  /^127\./.test(h) || /\.localhost$/.test(h);
+      document.documentElement.className += local ? " is-local" : " is-public";
+    })();
+  </script>
+</head>
+<body>
+
+  <header class="hero">
+    <svg class="sky" viewBox="0 0 1000 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g fill="#ffffff">
+        <circle cx="40" cy="40" r="1" opacity=".6"/>
+        <circle cx="120" cy="220" r="1.2" opacity=".5"/>
+        <circle cx="210" cy="90" r=".8" opacity=".7"/>
+        <circle cx="300" cy="260" r="1" opacity=".4"/>
+        <circle cx="380" cy="30" r="1.3" opacity=".6"/>
+        <circle cx="450" cy="170" r=".8" opacity=".5"/>
+        <circle cx="520" cy="60" r="1" opacity=".4"/>
+        <circle cx="600" cy="240" r="1.2" opacity=".6"/>
+        <circle cx="660" cy="120" r=".8" opacity=".5"/>
+        <circle cx="720" cy="20" r="1" opacity=".7"/>
+        <circle cx="940" cy="200" r="1.2" opacity=".5"/>
+        <circle cx="970" cy="60" r=".8" opacity=".6"/>
+        <circle cx="560" cy="290" r=".8" opacity=".4"/>
+        <circle cx="260" cy="150" r=".7" opacity=".4"/>
+        <circle cx="80" cy="130" r=".7" opacity=".5"/>
+      </g>
+    </svg>
+
+    <div class="wrap">
+      <div>
+        <h1>Gacrux</h1>
+        <p class="lead">Swiss pairing and tie-break software for chess tournaments, following the FIDE rules.</p>
+        <p class="motto">Named after <em>Gacrux</em>, the third-brightest star in Crux, the Southern Cross &mdash;
+          a guiding star that shows the way in the darkness.</p>
+        <div class="actions">
+          <a class="button primary" href="./spp/doc/GacruxSoftware.pdf">Read the manual</a>
+          <a class="button ghost" href="https://github.com/OttoMilvang/TieBreakServer">Source on GitHub</a>
+        </div>
+      </div>
+
+      <!-- Crux, the Southern Cross. Gacrux is the warm star at the top. -->
+      <svg class="cross" viewBox="0 0 200 240" role="img" aria-label="The Southern Cross with Gacrux at the top">
+        <defs>
+          <radialGradient id="glow-warm">
+            <stop offset="0" stop-color="#ff9d5c" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#ff9d5c" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="glow-cold">
+            <stop offset="0" stop-color="#cfe0ff" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#cfe0ff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <g stroke="#ffffff" stroke-opacity=".18" stroke-width="1">
+          <line x1="100" y1="24" x2="96" y2="214"/>
+          <line x1="34" y1="112" x2="166" y2="98"/>
+        </g>
+        <circle cx="96" cy="214" r="18" fill="url(#glow-cold)"/>
+        <circle cx="34" cy="112" r="15" fill="url(#glow-cold)"/>
+        <circle cx="96" cy="214" r="5.5" fill="#f2f6ff"/>
+        <circle cx="34" cy="112" r="5" fill="#f2f6ff"/>
+        <circle cx="166" cy="98" r="3.8" fill="#f2f6ff"/>
+        <circle cx="130" cy="150" r="2.4" fill="#f2f6ff" opacity=".8"/>
+        <circle cx="100" cy="24" r="22" fill="url(#glow-warm)"/>
+        <path d="M100 6 103 21 118 24 103 27 100 42 97 27 82 24 97 21Z" fill="#ffc29a"/>
+        <circle cx="100" cy="24" r="5.5" fill="#ff9d5c"/>
+      </svg>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section>
+      <h2>Gacrux software</h2>
+      <ul class="links">
+        <li>
+          <span class="title"><a href="./doc/GacruxSoftware.pdf">Gacrux software &ndash; manual</a></span>
+          <span class="desc">PDF manual for Gacrux software ver 1.12</span>
+        </li>
+        <li>
+          <span class="title"><a class="ext" href="https://github.com/OttoMilvang/TieBreakServer">Git &ndash; Tie break server</a></span>
+          <span class="desc">Source code for tiebreak server and Swiss pairing</span>
+        </li>
+        <li>
+          <span class="title"><a href="./tbs/tbs.html">Online tiebreak server</a></span>
+          <span class="desc">Online tiebreak calculator with detailed calculations</span>
+        </li>
+        <li>
+          <span class="title"><a href="./pairing/pairing.html">Online pairing server</a></span>
+          <span class="desc">Online pairing calculator with detailed calculations</span>
+        </li>
+        <li>
+          <span class="title"><a href="./tbs/tiebreaklist.html">Tiebreak list</a></span>
+          <span class="desc">List of tiebreaks</span>
+        </li>
+        <li>
+          <span class="title"><a class="ext" href="https://github.com/santino/vesus-pairings-desktop/releases#release-gacrux-v1.11.65">Gacrux binaries 1.11.65</a></span>
+          <span class="desc">Binaries for Win/Mac/Linux provided by Vesus pairings</span>
+        </li>
+        <li>
+          <span class="title"><a href="https://www.gacrux.no/spp/tournaments/tournaments.zip">Test tournaments</a></span>
+          <span class="desc">120&nbsp;000 test tournaments for Swiss pairing checker</span>
+        </li>
+        <li class="local-only">
+          <span class="title"><a href="https://www.gacrux.no/">Gacrux homepage</a></span>
+          <span class="desc">More documents</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="public-only">
+      <h2>Berger tables</h2>
+      <ul class="links">
+        <li>
+          <span class="title"><a href="./spp/berger/berger.html">Berger tables</a></span>
+          <span class="desc">Make your own Berger tables</span>
+        </li>
+        <li>
+          <span class="title"><a href="./spp/berger/berger-explained.html">Berger explained</a>
+            <span class="also">&middot; <a href="./spp/berger/BergerExplained.pdf">PDF</a></span></span>
+          <span class="desc">All you need to know about the Berger system</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="public-only">
+      <h2>Other documents</h2>
+      <ul class="links">
+        <li>
+          <span class="title"><a href="./spp/doc/StatisticalModelForChessTournamentSimulations.pdf">Tournament simulation</a></span>
+          <span class="desc">A statistical model for chess tournament simulations (PDF)</span>
+        </li>
+        <li>
+          <span class="title"><a href="./spp/doc/PairingAllocatedBye.pdf">Points for PAB</a></span>
+          <span class="desc">Why &frac12; point is correct for the pairing-allocated bye (PDF)</span>
+        </li>
+        <li>
+          <span class="title"><a href="./spp/doc/scheveningen.pdf">Scheveningen</a></span>
+          <span class="desc">A note on the Scheveningen pairing system (PDF)</span>
+        </li>
+      </ul>
+    </section>
+
+    <section class="public-only" lang="no">
+      <h2>In Norwegian</h2>
+      <ul class="links">
+        <li>
+          <span class="title"><a href="./nsf">RU &ndash; dommertrening</a></span>
+          <span class="desc">Norwegian arbiter page</span>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    &copy; 2024&ndash;2026 Otto Milvang
+  </footer>
+
+</body>
+</html>

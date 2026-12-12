@@ -1,0 +1,230 @@
+/* Gacrux pairing checker. Builds on ../site.css and ../app.css. */
+
+.mono,
+input.mono {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px;
+}
+
+details.more { margin-top: 12px; }
+
+details.more summary {
+  font-size: 13px;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.linkbutton {
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--link);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.linkbutton:hover { text-decoration: underline; }
+
+.badge.info { color: var(--ink-soft); background: var(--draw-bg); }
+
+/* ---------- One card per round ---------- */
+
+.round {
+  margin-bottom: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.round > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.round > summary::-webkit-details-marker { display: none; }
+
+.round > summary::before {
+  content: "\25B6";
+  font-size: 10px;
+  color: var(--ink-soft);
+  transition: transform 0.15s;
+}
+
+.round[open] > summary::before { transform: rotate(90deg); }
+
+.round > summary:hover { background: #f7f8fb; border-radius: var(--radius); }
+
+.round-title {
+  min-width: 6em;
+  font-weight: 600;
+}
+
+.round-note {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.round-body {
+  padding: 4px 16px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.round-body h3 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* ---------- Tables ---------- */
+
+.tscroll { overflow-x: auto; }
+
+table.grid {
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+table.grid th,
+table.grid td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+table.grid thead th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--head-bg);
+  border-bottom-color: #d6d9e2;
+}
+
+table.grid th.l,
+table.grid td.l { text-align: left; }
+
+table.grid th.hist,
+table.grid td.num { text-align: right; }
+
+table.grid td.name { font-weight: 600; }
+
+table.grid td.code {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+}
+
+table.grid tbody tr:nth-child(even) td { background: var(--row-alt); }
+
+/* Space before the round history in Members */
+table.grid .hist-first { padding-left: 24px; }
+
+table.grid tr.absent td { color: #9aa0ad; }
+
+/* pairs side by side: white left, dash centred, black right */
+table.pairs td.pw { text-align: left; }
+table.pairs td.pd { padding: 4px 2px; color: var(--ink-soft); }
+table.pairs td.pb { text-align: right; }
+
+table.pairs .sep { border-left: 1px solid #d6d9e2; }
+
+table.pairs tr.diff td { background: var(--loss-bg) !important; }
+table.pairs tr.colour td { background: var(--bye-bg) !important; }
+
+.cno {
+  display: inline-block;
+  min-width: 1.8em;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+td.pw .cno { text-align: right; margin-right: 6px; }
+td.pb .cno { text-align: right; margin-left: 6px; }
+
+.bsn {
+  margin: 0 4px;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.pname { color: var(--ink-soft); }
+
+.tag {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tag.diff { color: var(--loss); background: #f6d9d6; }
+.tag.colour { color: var(--bye); background: #f1e4bd; }
+.tag.ok { color: var(--win); background: var(--win-bg); }
+
+/* ---------- Score brackets ---------- */
+
+.bracket {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.bracket > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.bracket > summary b { font-weight: 600; }
+
+.bracket[open] > summary { border-bottom: 1px solid var(--line); }
+
+.bracket.differs { border-color: #efc6c3; }
+
+.bracket-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 14px 32px;
+  padding: 10px 12px 12px;
+}
+
+.bracket-body h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.downs { font-size: 13px; }
+
+table.quality tr.first td {
+  color: var(--loss);
+  font-weight: 700;
+  background: var(--loss-bg) !important;
+}
+
+table.quality td.code { text-align: left; }
+
+.legend-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+/* downfloaters below the pairs of a bracket */
+table.pairs tr.down.first td { border-top: 2px solid #d6d9e2; }
+table.pairs tr.down td:first-child { font-size: 12px; color: var(--ink-soft); }

@@ -140,7 +140,6 @@ class chessjson:
                 },
                 "schedule": [{
                     "roundNo": 0,
-                    "numRounds": numRounds,
                     "site": "",
                     "fideList": "",
                     "scoreSystem": self.get_default_score(),

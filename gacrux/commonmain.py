@@ -437,6 +437,10 @@ class commonmain:
     def common_main(self):
         # Read command line
         self.do_command(self.read_command_line, 500, "Bad command line")
+        return self.run_stages()
+
+    def run_stages(self):
+        # Every stage after the command line, for a caller that has set self.params itself
         params = self.params
         self.do_command(self.read_input_file, 502, "Error when reading file: " + params["input_file"])
         self.do_command(self.prepare_tournament, 501, "Invalid parameter --tournament-number")

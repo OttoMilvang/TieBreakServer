@@ -4,7 +4,9 @@ Created on Tue Oct 31 13:57:55 2023
 @author: Otto Milvang, sjakk@milvang.no
 """
 import collections.abc
+import datetime as _dt
 import decimal
+import re
 import json
 import sys
 from decimal import Decimal
@@ -51,12 +53,56 @@ def deep_update(d, u):
 #   A very odd routine since default format for round days are YY/MM/DD which is completly out of all standards
 #   Try to read it and store it in ISO 8601 format
 
+#   A date may be partial: a birth date is often only a year (1987, 1987/00/00) or a
+#   year and month (1987/05/00). Only the parts that are given are kept: 1987 -> "1987",
+#   1987/05/00 -> "1987-05". A missing part is never filled in.
+
+_YMD = re.compile(r"^(\d{4})(?:[-/.](\d{1,2})(?:[-/.](\d{1,2}))?)?$")
+
+
+def parse_partial_ymd(date):
+    # A year-first date with missing or zero parts, None if the text is not of that form
+    m = _YMD.match(date)
+    if m is None:
+        return None
+    year, month, day = m.group(1), int(m.group(2) or 0), int(m.group(3) or 0)
+    if month > 12 or day > 31:
+        return None
+    if month == 0:
+        return year
+    if day == 0:
+        return f"{year}-{month:02d}"
+    return f"{year}-{month:02d}-{day:02d}"
+
+
+def date_parts(date):
+    # The given parts of an ISO date, ["1987"], ["1987", "05"] or ["1987", "05", "17"]
+    date = (date or "").strip()
+    return date.split("-") if date else []
+
+
 def parse_date(date, addtime=False):
+    if not date.strip():
+        return date
+    date = date.strip()
+    partial = parse_partial_ymd(date)
+    if partial is not None:
+        return partial
     if len(date) == 8 and date[2] == "/" and date[5] == "/":
         datetime = "20" + date[0:2] + "-" + date[3:5] + "-" + date[6:8]    
     else:
         try:
-            datetime = dateparser.parse(date).isoformat()
+            # dateutil fills a missing part from its default (today). Parse with two
+            # different defaults: a part that differs between them was not in the text.
+            first = dateparser.parse(date, default=_dt.datetime(1, 1, 1))
+            second = dateparser.parse(date, default=_dt.datetime(2, 2, 2))
+            if first.year != second.year:
+                return date
+            if first.month != second.month:
+                return f"{first.year:04d}"
+            if first.day != second.day:
+                return f"{first.year:04d}-{first.month:02d}"
+            datetime = first.isoformat()
             if len(date) >= 10 and date[0:2].isnumeric() and date[3:5].isnumeric() and date[6:10].isnumeric():
                 datetime = date[6:10] + "-" + date[3:5] + "-" + date[0:2] + datetime[10:]
             elif len(date) >= 8 and date[0:2].isnumeric() and date[3:5].isnumeric() and date[6:8].isnumeric() and date[2] == "/" and date[5] == "/":
