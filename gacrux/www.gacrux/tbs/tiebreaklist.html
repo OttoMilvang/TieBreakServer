@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tie-break list - Gacrux</title>
+  <meta name="description" content="List of FIDE tie-breaks, score selectors and modifiers supported by Gacrux.">
+  <meta name="keywords" content="Chess, tournament, Tie break, FIDE">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1530'/%3E%3Cpath d='M16 4 18 14 28 16 18 18 16 28 14 18 4 16 14 14Z' fill='%23ff9d5c'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../app.css">
+  <link rel="stylesheet" href="tiebreaklist.css">
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="../"><span class="brand-star" aria-hidden="true">&#10022;</span> Gacrux</a>
+    <span class="topbar-title">Tie-break list</span>
+    <nav class="topbar-nav">
+      <a href="tbs.html">Tie-break calculator</a>
+      <a href="../pairing/pairing.html">Pairing checker</a>
+      <a href="../">Home</a>
+    </nav>
+  </header>
+
+  <main class="reflist">
+
+    <div class="report-head">
+      <div>
+        <h1>Tie-break list</h1>
+        <p class="meta">Tie-breaks, score selectors and modifiers. Section numbers refer to the FIDE tie-break regulations.</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>Tie-break specification</h2>
+      <p>A tie-break is written as</p>
+      <p class="syntax"><code>TB</code><code>:pp</code><code>/Mn</code><code>/opt</code></p>
+      <ul>
+        <li><code>TB</code> &ndash; name of the tie-break, for example <code>PTS</code> (points), <code>BH</code> (Buchholz), <code>DE</code> (direct encounter) &hellip;</li>
+        <li><code>:pp</code> &ndash; score selector in team tournaments: <code>:MP</code> uses match points, <code>:GP</code> uses game points.</li>
+        <li><code>/Mn</code> &ndash; modifier in the calculation: <code>/C2</code> cut 2, <code>/M1</code> median 1, <code>/L+2</code> limit +2 half points.</li>
+        <li><code>/opt</code> &ndash; options for the calculation.</li>
+      </ul>
+    </section>
+
+      <section class="card">
+        <h2>Point system</h2>
+        <div class="tablewrap">
+        <table class="ref">
+          <thead><tr><th>Name</th><th>Score</th><th>Section</th><th>Example</th><th class="text">Comments</th></tr></thead>
+          <tbody>
+            <tr><td><code>PTS</code></td><td></td><td></td><td><code>PTS</code></td><td class="text">Number of points in individual tournaments</td></tr>
+            <tr><td><code>PTS</code></td><td><code>:MP</code> <code>:GP</code></td><td></td><td><code>PTS:GP</code></td><td class="text">Number of points in team tournaments</td></tr>
+            <tr><td><code>MPTS</code></td><td></td><td></td><td><code>MPTS</code></td><td class="text">Number of points in team tournaments, Primary score is Match points</td></tr>
+            <tr><td><code>GPTS</code></td><td></td><td></td><td><code>GPTS</code></td><td class="text">Number of points in team tournaments, Primary score is Game points</td></tr>
+            <tr><td><code>MPvGP</code></td><td></td><td>13.1</td><td><code>MPvGP</code></td><td class="text"></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Tie-breaks</h2>
+        <div class="tablewrap">
+        <table class="ref">
+          <thead><tr><th>Name</th><th>Score</th><th>Modifiers</th><th>Section</th><th>Example</th><th class="text">Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>DE</code></td><td></td><td><code>/P</code></td><td>6</td><td><code>DE</code></td><td class="text">Direct encounter</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>WIN</code></td><td><code>:MP</code></td><td></td><td>7.1</td><td></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>WON</code></td><td><code>:MP</code></td><td></td><td>7.2</td><td></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>BPG</code></td><td></td><td></td><td>7.3</td><td></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>BWG</code></td><td></td><td></td><td>7.4</td><td></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>PS</code></td><td><code>:MP</code> <code>:GP</code></td><td><code>/C1</code> <code>/C2</code></td><td>7.5</td><td><code>PS</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>REP</code></td><td></td><td></td><td>7.6</td><td><code>REP</code></td><td class="text">Rounds elected to play, replaces GE, GE will still work</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>GE</code></td><td></td><td></td><td>7.6</td><td><code>REP</code></td><td class="text">Deprecated, use REP (same functionality)</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>STD</code></td><td></td><td></td><td>7.7</td><td><code>STD</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>BH</code></td><td><code>:MP</code> <code>:GP</code></td><td><code>/C1</code> <code>/C2</code> <code>/M1</code> <code>/M2</code> <code>/P</code></td><td>8.1</td><td><code>BH/C1</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>AOB</code></td><td><code>:MP</code> <code>:GP</code></td><td><code>/F</code></td><td>8.2</td><td><code>AOB:GP/F</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>FB</code></td><td><code>:MP</code> <code>:GP</code></td><td><code>/C1</code> <code>/C2</code> <code>/M1</code> <code>/M2</code> <code>/P</code></td><td>8.3</td><td><code>FB:MP/M2/P</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>SB</code></td><td></td><td><code>/C1</code> <code>/C2</code> <code>/P</code></td><td>9.1</td><td><code>SB</code></td><td class="text">SB:GP is identical to EGGSB, SB:MP is identical to EMMSB,</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>KS</code></td><td><code>:MP</code> <code>:GP</code></td><td><code>/L+n</code> <code>/L-n</code></td><td>9.2</td><td><code>KS</code> <code>/L-2</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>ARO</code></td><td></td><td><code>/C1</code> <code>/C2</code> <code>/M1</code> <code>/M2</code> <code>/U1400</code></td><td>10.1</td><td><code>ARO/C1</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>TPR</code></td><td></td><td><code>/U1400</code></td><td>10.2</td><td><code>TPR</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>PTP</code></td><td></td><td><code>/U1400</code></td><td>10.3</td><td><code>PTP/U1400</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>APRO</code></td><td></td><td><code>/U1400</code></td><td>10.4</td><td><code>APRO</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>APPO</code></td><td></td><td><code>/U1400</code></td><td>10.5</td><td><code>APPO/U1200</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>RTNG</code></td><td></td><td><code>/U1400</code></td><td>10.6</td><td><code>RTNG/U1200</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>BC</code></td><td></td><td></td><td>12.1</td><td><code>BC</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>TBR</code></td><td></td><td></td><td>12.2</td><td><code>TBR</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>BBE</code></td><td></td><td></td><td>12.3</td><td><code>BBE</code></td><td class="text"></td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>ESB</code></td><td><code>:MM</code> <code>:MG</code> <code>:GM</code> <code>:GG</code></td><td><code>/C1</code> <code>/C2</code> <code>/P</code></td><td>13.2</td><td><code>ESB:MM</code></td><td class="text"></td></tr>
+            <tr><td><code>EMMSB</code></td><td></td><td></td><td></td><td><code>EMMSB</code></td><td class="text">same as ESB:MM</td></tr>
+            <tr><td><code>EMGSB</code></td><td></td><td></td><td></td><td><code>EMGSB/C1</code></td><td class="text">same as ESB:MG/C1</td></tr>
+            <tr><td><code>EGMSB</code></td><td></td><td></td><td></td><td><code>EGMSB/P</code></td><td class="text">same as ESB:GM/P</td></tr>
+            <tr><td><code>EGGSB</code></td><td></td><td></td><td></td><td><code>EGGSB/C2/P</code></td><td class="text">same as ESB:GG/C2/P</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>EDE</code></td><td></td><td><code>/P</code></td><td>13.3</td><td><code>EDE</code></td><td class="text"></td></tr>
+            <tr><td><code>EDEC</code></td><td></td><td></td><td></td><td><code>EDEC</code></td><td class="text">EDE + BC</td></tr>
+            <tr><td><code>EDET</code></td><td></td><td></td><td></td><td><code>EDET</code></td><td class="text">EDE + TBR</td></tr>
+            <tr><td><code>EDEB</code></td><td></td><td></td><td></td><td><code>EDEB</code></td><td class="text">EDE + BBE</td></tr>
+            <tr><td><code>EDEBT</code></td><td></td><td></td><td></td><td><code>EDEBT</code></td><td class="text">EDE + BC + TBR</td></tr>
+            <tr><td><code>EDEBB</code></td><td></td><td></td><td></td><td><code>EDEBB</code></td><td class="text">EDE + BC + BBE</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>SSSC</code></td><td></td><td><code>/Kx</code> <code>/P</code> <code>/F</code></td><td>13.4</td><td><code>SSSC/K5</code></td><td class="text"></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Help functions</h2>
+        <div class="tablewrap">
+        <table class="ref">
+          <thead><tr><th>Name</th><th>Modifiers</th><th>Section</th><th>Example</th><th class="text">Comments</th></tr></thead>
+          <tbody>
+            <tr><td><code>SNO</code></td><td></td><td></td><td><code>SNO</code></td><td class="text">Start number</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>RANK</code></td><td></td><td></td><td><code>RANK</code></td><td class="text">Original rank in tournament file</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>RTG</code></td><td></td><td></td><td><code>RTG</code></td><td class="text">Show all ratings</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>RSES</code></td><td></td><td></td><td><code>RSES</code></td><td class="text">Rating sum expected score</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>RND</code></td><td></td><td></td><td><code>RND</code></td><td class="text">Unique random number</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>VUR</code></td><td><code>/P</code></td><td>16.5</td><td><code>VUR</code></td><td class="text">voluntary unplayed rounds</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>ABH</code></td><td><code>/P</code></td><td>16.3</td><td><code>ABH</code></td><td class="text">Adjusted score for BH</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>AFB</code></td><td><code>/P</code></td><td>16.3</td><td><code>AFB</code></td><td class="text">Adjusted score for FB</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Functions to check pairing</h2>
+        <div class="tablewrap">
+        <table class="ref">
+          <thead><tr><th>Name</th><th>Example</th><th class="text">Comments</th></tr></thead>
+          <tbody>
+            <tr><td><code>NUM</code></td><td><code>NUM</code></td><td class="text">Number of played games</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>COP</code></td><td><code>COP</code></td><td class="text">Color preference</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>COD</code></td><td><code>COD</code></td><td class="text">Color difference</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>CSQ</code></td><td><code>CSQ</code></td><td class="text">Color sequence</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>ACC</code></td><td><code>ACC</code></td><td class="text">Points + accelerated points</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>FLT</code></td><td><code>FLT</code></td><td class="text">Float (8=df 4=uf in prev round, 2=df 1=uf in 2 rounds before)</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>RFP</code></td><td><code>RFP</code></td><td class="text">Registered for round</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>TOP</code></td><td><code>TOP</code></td><td class="text">Is player a top-scorer in last round</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Score selectors</h2>
+        <div class="tablewrap">
+        <table class="ref">
+          <thead><tr><th>Score</th><th>Section</th><th>Example</th><th class="text">Description</th></tr></thead>
+          <tbody>
+            <tr><td></td><td></td><td><code>EDE</code></td><td class="text">No selector is used for individual tournaments, or in team tournaments with primary score</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>:MP</code></td><td>11</td><td><code>BH:MP</code></td><td class="text">If primary score is GP, :MP will calculate Tie-break with MP instead of GP</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>:GP</code></td><td>11</td><td><code>BH:GP</code></td><td class="text">If primary score is MP, :GP will calculate Tie-break with GP instead of MP</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>:MM</code></td><td></td><td><code>ESB:MM</code></td><td class="text">Only valid for ESB</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>:MG</code></td><td></td><td><code>ESB:MG</code></td><td class="text">Only valid for ESB</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>:GM</code></td><td></td><td><code>ESB:GM</code></td><td class="text">Only valid for ESB</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>:GG</code></td><td></td><td><code>ESB:GG</code></td><td class="text">Only valid for ESB</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Modifiers and options</h2>
+        <div class="tablewrap">
+        <table class="ref">
+          <thead><tr><th>Modifier</th><th>Example</th><th class="text">Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>/C1</code></td><td></td><td class="text">Cut 1</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/C2</code></td><td></td><td class="text">Cut 2</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/M1</code></td><td></td><td class="text">Median 1</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/M2</code></td><td></td><td class="text">Median 2</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/L+n</code> <code>/L-n</code></td><td><code>/L+3</code></td><td class="text">/L is modifier to KS, and tells how many half points the limit is moved up or down. n is integer</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/L+f</code> <code>/L-f</code></td><td><code>/L+1.0</code> <code>/L-1.0</code></td><td class="text">alternative syntax, where decimal number is the number of points to move the limit. /L+2 is equal to /L+1.0, f is decimal number</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/Ln</code></td><td><code>/L40</code></td><td class="text">alternative syntax, where number is percent. In a five round tournament /L40 is equal to L-1 and /L-0.5</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/Kx</code></td><td><code>/K5</code></td><td class="text">/K is modifier to SSSC, and is a scale factor</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/P</code></td><td><code>/P</code></td><td class="text">Forfeit wins or losses are treated as regular games.</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/F</code></td><td><code>/F</code></td><td class="text">Use Fore mode. Note that FB is identical to BH/F</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/U1400</code></td><td><code>/U1400</code></td><td class="text">Set unrated players to 1400 (or other value)</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/V1</code></td><td><code>/V1</code></td><td class="text">Override start date, use 2024 rules</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/V2024</code></td><td><code>/V2024</code></td><td class="text">Override start date, use 2024 rules</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/V2</code></td><td><code>/V2</code></td><td class="text">Override start date, use 2026 rules</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/V2026</code></td><td><code>/V2026</code></td><td class="text">Override start date, use 2026 rules</td></tr>
+          </tbody>
+          <tbody>
+            <tr><td><code>/R</code></td><td><code>/R</code></td><td class="text">Reverse order (useful for SNO, RTG, RND, ...)</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+
+  </main>
+
+  <footer class="appfooter">
+    Questions and comments: Otto Milvang &lt;<a href="mailto:tbs@gacrux.no">tbs@gacrux.no</a>&gt;
+    &middot; <a href="https://github.com/OttoMilvang/TieBreakServer">Source on GitHub</a>
+  </footer>
+
+</body>
+</html>

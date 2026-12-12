@@ -1084,16 +1084,19 @@ class trf2json(chessjson.chessjson):
         sex = line[9:10].strip()
         if sex and sex.lower() != profile.get("sex", "").strip().lower():
             self.put_warning("Player " + str(startno) + ": sex in the " + federation + " record differs from record 001, record 001 is used")
-        # Record 001 often gives only the year (1987 or 1987/00/00). A full date of the
-        # same year in the NRS record then completes it; any other difference is a remark.
+        # Record 001 often gives only the year (1987 or 1987/00/00). When the two dates
+        # agree on the parts both give, the more complete one is used (1987 + 1987/05/17
+        # -> 1987-05-17). Parts that neither record gives are never added. When they
+        # disagree, record 001 is used and it is a remark.
         birth = line[69:79].strip()
-        birth001 = self.p001.get(startno, "")[69:79].strip()
         if birth:
-            partial001 = len(birth001) <= 4 or birth001[4:].replace("/", "").replace("-", "").strip("0") == ""
-            fullnrs = len(birth) >= 10 and birth[4:].replace("/", "").replace("-", "").strip("0") != ""
-            if birth001 == "" or (partial001 and fullnrs and birth[0:4] == birth001[0:4]):
-                profile["birth"] = helpers.parse_date(birth)
-            elif helpers.parse_date(birth) != profile.get("birth") and not (partial001 and birth[0:4] == birth001[0:4]):
+            nrsparts = helpers.date_parts(helpers.parse_date(birth))
+            parts001 = helpers.date_parts(profile.get("birth"))
+            common = min(len(nrsparts), len(parts001))
+            if nrsparts[:common] == parts001[:common]:
+                if len(nrsparts) > len(parts001):
+                    profile["birth"] = "-".join(nrsparts)
+            else:
                 self.put_warning("Player " + str(startno) + ": birth date in the " + federation + " record differs from record 001, record 001 is used")
         return 1
 
@@ -1936,7 +1939,7 @@ class trf2json(chessjson.chessjson):
     # a repeated unit (unit(i) for field i = 1, 2, ...) of fixed width. The number of
     # units is taken from the longest line written, so the header covers all fields.
     TRF_HEADERS = {
-        "001": ("### SSSS sTTT NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN RRRR FFF IIIIIIIIIII BBBB/BB/BB PPPP RRRR",
+        "001": ("### SSSS sTTT NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN RRRR FFF IIIIIIIIIII YYYY/MM/DD PPPP RRRR",
                 lambda i: "  " + str(i % 10) * 4 + " " + str(i % 10) + " " + str(i % 10)),
         "310": ("### SSS NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN FFFFF EEEEEE MMMMMM GGGGGG RRR ",
                 lambda i: " " + (f"PPP{i}" if i < 10 else f"PP{i}")),
@@ -2019,6 +2022,13 @@ class trf2json(chessjson.chessjson):
     def output_trf_noop(self, tournament, trfkey):
         return ""
 
+    def trf_birth(self, birth):
+        # A year alone is written as a year; a year and month as YYYY/MM/00
+        parts = helpers.date_parts(birth)
+        if len(parts) == 2:
+            parts.append("00")
+        return "/".join(parts)
+
     def output_trf_player(self, tournament, trfkey):
         # The inverse of self.results: a game against an opponent is written by
         # played / rated (1=0, WDL, +H-), a game without one as a bye (FHZU).
@@ -2050,7 +2060,7 @@ class trf2json(chessjson.chessjson):
                 + f"{self.fide_rating(tournament, cmp):>4} "
                 + f"{profile['federation'] if 'federation' in profile else '':<3} "
                 + f"{profile['fideId'] if 'fideId' in profile and str(profile['fideId']) != '0' else '':>11} "
-                + f"{str(profile.get('birth') or '').replace('-', '/'):>10} "   # TRF: YYYY/MM/DD
+                + f"{self.trf_birth(profile.get('birth')):<10} "   # TRF: YYYY/MM/DD, left-justified
                 + f"{cmp.get('gamePoints') or 0:>4.1f} "
                 + f"{cmp.get('rank') or 0:>4}"
             )
