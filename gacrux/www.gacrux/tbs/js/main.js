@@ -1,4 +1,4 @@
-// Tie-break calculator: wires the static page in tbs.html to chessserver.
+// Tie-break checker: wires the static page in tbs.html to chessserver.
 
 import { callServer, bytesToBase64, detectEncoding, ServerError } from "../../js/api.js";
 import { buildModel, attachTiebreaks, rankOrderOf, eventInfo, tournamentName } from "../../js/model.js";

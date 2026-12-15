@@ -1,4 +1,4 @@
-// Small helpers shared by the Gacrux calculator pages.
+// Small helpers shared by the Gacrux checker pages.
 
 export const $ = id => document.getElementById(id);
 

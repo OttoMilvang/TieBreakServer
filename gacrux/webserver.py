@@ -136,7 +136,8 @@ def run_chessserver(body):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Gacrux embedded web server")
+    parser = argparse.ArgumentParser(description="Gacrux embedded web server",
+                                     epilog="Manual: https://www.gacrux.no/doc/GacruxSoftware.pdf")
     parser.add_argument("--root", default=os.environ.get("GACRUX_WWW", DEFAULT_ROOT),
                         help="folder with the web site (default: $GACRUX_WWW or gacrux/www.gacrux)")
     parser.add_argument("--host", default=DEFAULT_HOST,

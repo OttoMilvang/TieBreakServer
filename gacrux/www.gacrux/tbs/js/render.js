@@ -27,7 +27,7 @@ function describe(game) {
   const played = !!game.played;
   switch (game.result) {
     case "W":
-      if (!vs) return played ? { letter: "PAB", cls: "bye", title: "Pairing-allocated bye" } : { letter: "W", cls: "bye", title: "Full-point bye" };
+      if (!vs) return played ? { letter: "PAB", cls: "bye", title: "Pairing-allocated bye" } : { letter: "F", cls: "bye", title: "Full-point bye" };
       return played ? { letter: "+", cls: "win", title: "Win" } : { letter: "W", cls: "win", title: "Forfeit win" };
     case "D":
       if (!vs) return played ? { letter: "PAB", cls: "bye", title: "Pairing-allocated bye" } : { letter: "H", cls: "bye", title: "Half-point bye" };

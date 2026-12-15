@@ -1,4 +1,4 @@
-/* Gacrux calculators (tie-break, pairing). Builds on site.css (colours and fonts). */
+/* Gacrux checkers (tie-break, pairing). Builds on site.css (colours and fonts). */
 
 :root {
   --win: #1f7a3d;
@@ -193,6 +193,9 @@ input:focus {
 .tblist {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  /* fill column by column: 1-4 on the left, 5-8 on the right */
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
   gap: 6px 10px;
   margin: 0;
   padding: 0;
@@ -431,24 +434,23 @@ button.calc.busy { opacity: 0.7; cursor: progress; }
   font-size: 12px;
 }
 
-.r::before {
-  content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 4px;
-  border-radius: 50%;
-  vertical-align: 1px;
+/* colour after the opponent number: white or black chess knight */
+.r.cw::after,
+.r.cb::after {
+  margin-left: 2px;
+  font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  color: #2a2f3a;
 }
 
-.r.cw::before { background: #ffffff; border: 1px solid #8a91a0; }
-.r.cb::before { background: #2a2f3a; border: 1px solid #2a2f3a; }
-.r.cn::before { background: transparent; border: 1px dashed #b4b9c4; }
+.r.cw::after { content: "\2658\FE0E"; }
+.r.cb::after { content: "\265E\FE0E"; }
 
-.r.win  { color: var(--win);  background: var(--win-bg); }
-.r.loss { color: var(--loss); background: var(--loss-bg); }
-.r.draw { color: var(--draw); background: var(--draw-bg); }
-.r.bye  { color: var(--bye);  background: var(--bye-bg); }
+.r.win  { color: var(--win); }
+.r.loss { color: var(--loss); }
+.r.draw { color: var(--draw); }
+.r.bye  { color: var(--bye); }
 
 /* team rows */
 td.toggle {

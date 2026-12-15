@@ -8,7 +8,10 @@ import base64
 import datetime
 import io
 import json
+import os
+import subprocess
 import sys
+import shutil
 
 if __name__[:7] == "gacrux." or __package__ is not None and __package__ == "gacrux":
     from gacrux.gacruxexeptions import GacruxInputError, GacruxNoLegalPairing
@@ -30,7 +33,7 @@ class commonmain:
 
     # constructor function
     def __init__(self):
-        self.parser = argparse.ArgumentParser()
+        self.parser = argparse.ArgumentParser(epilog="Manual: https://www.gacrux.no/doc/GacruxSoftware.pdf")
         self.params = None
         self.filetype = "resultjson"
         self.resulttype = "chessjsonResult"
@@ -332,6 +335,8 @@ class commonmain:
                 teamtournament = self.chj.get_parameter(tournament, "teamTournament", default=False)
                 self.chj.put_parameter(tournament, "pairingSystem", ["fideteam"] if teamtournament else ["dutch"])
             methodlist = self.chj.get_parameter(tournament, "pairingSystem")
+            if params["verbose"] > 0:
+                print("Pairing system: " + "-".join(methodlist))
 
             primary = [arg for arg in methodlist if arg in ["mp", "gp", "match", "game"]]
             if len(primary) > 0:
@@ -434,10 +439,42 @@ class commonmain:
 
 
 
+    def log_command_line(self):
+        # If GACRUX_LOGFILE is set, append "<ISO date-time> <command line>" to that file.
+        # Logging must never stop the program, so any error here is ignored.
+        logfile = os.environ.get("GACRUX_LOGFILE", "")
+        if len(logfile) == 0:
+            return
+        try:
+            stamp = datetime.datetime.now().isoformat(timespec="seconds")
+            with open(logfile, "a", encoding="utf-8") as f:
+                f.write(stamp + " " + subprocess.list2cmdline(sys.argv) + "\n")
+        except Exception:
+            pass
+
+    def copy_inout_file(self, GACRUX_INOUT, filename):
+        # If GACRUX_INPUT or GACRUX_OUTPUT is set, write "content" to that file.
+        # Logging must never stop the program, so any error here is ignored.
+        if GACRUX_INOUT != "GACRUX_INPUT" and GACRUX_INOUT != "GACRUX_OUTPUT":
+            return
+        inoutfile = os.environ.get(GACRUX_INOUT, "")
+        if len(inoutfile) == 0 or inoutfile == "-":
+            return
+        try:
+            shutil.copyfile(filename, inoutfile)
+        except Exception:
+            pass
+
+
     def common_main(self):
+        self.log_command_line()
         # Read command line
         self.do_command(self.read_command_line, 500, "Bad command line")
-        return self.run_stages()
+        res = self.run_stages()
+        params = self.params
+        self.copy_inout_file("GACRUX_INPUT", params["input_file"])
+        self.copy_inout_file("GACRUX_OUTPUT", params["output_file"])
+        return res
 
     def run_stages(self):
         # Every stage after the command line, for a caller that has set self.params itself

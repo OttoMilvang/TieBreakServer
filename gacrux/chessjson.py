@@ -338,7 +338,11 @@ class chessjson:
     # if False: Add the result to the result list
 
     def append_result(self, results, result):
-        gamelist = [game for game in results if game["round"] == result["round"] and self.get_result_cid(game, "white") == self.get_result_cid(result, "white")]
+        # The two players' records of one game are merged. A game without a white player
+        # (a forfeit win as black, Opnt=0 in Tournament Service) is identified by its black player.
+        white = self.get_result_cid(result, "white")
+        gamelist = [game for game in results if game["round"] == result["round"] and self.get_result_cid(game, "white") == white
+                    and (white > 0 or self.get_result_cid(game, "black") == self.get_result_cid(result, "black"))]
         if len(gamelist) > 0:
             elem = gamelist[0]
             if self.get_result_res(elem, "white", None) is None and self.get_result_res(result, "white", None) is not None:

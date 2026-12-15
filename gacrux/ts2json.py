@@ -10,6 +10,7 @@ Created on Thu Oct 19 11:55:32 2023
 @author: Otto Milvang, sjakk@milvang.no
 """
 import copy
+import re
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 
@@ -138,6 +139,10 @@ class ts2json(chessjson.chessjson):
 
         return
 
+    # Tournament Service lets the name contain <br> as a line break; use a space instead
+    def plain_name(self, value):
+        return re.sub(r"\s+", " ", re.sub(r"<br\s*/?>", " ", value, flags=re.IGNORECASE)).strip()
+
     def put_event_regulation(self, event, key, value, rnd=0):
         # Event level (rnd -1): get_parameter_dict finds the place without a tournament.
         # The tournaments are not read yet when the Tournament attributes are.
@@ -185,6 +190,7 @@ class ts2json(chessjson.chessjson):
             elif key == "TeamEvent":
                 self.isteam = other["teamEvent"] = value == "Y"
             elif key == "Event":
+                value = self.plain_name(value)
                 event["name"] = value
                 self.put_event_regulation(event, "fullName", value)
             elif key == "Organiser":
@@ -373,6 +379,7 @@ class ts2json(chessjson.chessjson):
         acc = None
         for key, value in attrib.items():
             if key == "Event":
+                value = self.plain_name(value)
                 tournament["name"] = value
                 fullname = self.chessjson["event"]["name"].strip() + (", " if len(value.strip()) > 0 else "") + value.strip()
                 self.put_parameter(tournament, "fullName", fullname)
@@ -389,6 +396,7 @@ class ts2json(chessjson.chessjson):
                 self.put_parameter(tournament, "endDate", helpers.parse_date(value))
             elif key == "ActiveRound":
                 self.put_parameter(tournament, "currentRound", helpers.parse_int(value))
+                self.currentround = self.get_parameter(tournament, "currentRound")
             elif key == "NumRounds":
                 self.put_parameter(tournament, "numRounds", helpers.parse_int(value))
             elif key == "LocalRatingCategory":
@@ -706,6 +714,41 @@ class ts2json(chessjson.chessjson):
                                 "order": [placed.get(board, 0) for board in range(1, size + 1)]})
         return ooolist
 
+    def build_forfeitedlist(self, tournament):
+        # Tournament Service has no record of its own for a forfeited match. A team that
+        # does not turn up has no games in the round, and the players of the other team
+        # have forfeit wins without an opponent (Opnt=0, Res="+"). The match is written as
+        # a forfeited match, as record 330 in TRF:
+        #   {"type": "WZ" | "ZW" | "ZZ", "round": rnd, "white": team, "black": team}
+        teamof = {player["cid"]: team["cid"] for team in tournament["competitors"] for player in team.get("cplayers", [])}
+        games = {}  # (round, team) -> [(game, colour of the team's player)]
+        for game in tournament["gameList"]:
+            for col in ["white", "black"]:
+                cid = self.get_result_cid(game, col)
+                if cid in teamof:
+                    games.setdefault((game["round"], teamof[cid]), []).append((game, col))
+        forfeitedlist = []
+        for match in tournament["matchList"]:
+            rnd = match["round"]
+            white = self.get_result_cid(match, "white")
+            black = self.get_result_cid(match, "black")
+            if white <= 0 or black <= 0:
+                continue
+            wgames = games.get((rnd, white), [])
+            bgames = games.get((rnd, black), [])
+            if any(self.get_result_cid(game, "white") > 0 and self.get_result_cid(game, "black") > 0
+                   for game, col in wgames + bgames):
+                continue  # at least one game was set up between the teams
+            if len(wgames) == 0 and len(bgames) == 0:
+                continue  # nothing is known about the match yet
+            wins = {team: len(teamgames) > 0 and all(self.get_result_res(game, col) == "W" for game, col in teamgames)
+                    for team, teamgames in [(white, wgames), (black, bgames)]}
+            ftype = ("W" if wins[white] else "Z") + ("W" if wins[black] else "Z")
+            if ftype == "WW":
+                continue
+            forfeitedlist.append({"type": ftype, "round": rnd, "white": white, "black": black})
+        return forfeitedlist
+
     def update_team_pab(self, tournament):
         # Tournament Service gives a team's pairing-allocated bye (team Opnt=-1) a
         # game without an opponent (Opnt=-1) for each player, whose results add up to
@@ -768,6 +811,7 @@ class ts2json(chessjson.chessjson):
         current = self.current_id
         matchlist =  tournament["matchList"]
         g2m = games2matches.games2matches(self, tournament, {"current_id": self.current_id,
+                                                             "forfeitedlist": self.build_forfeitedlist(tournament),
                                                              "ooolist": self.build_ooolist(tournament)})
         matches = g2m.merge_matches()
         for key, tmatch in matches.items():
@@ -941,7 +985,7 @@ class ts2json(chessjson.chessjson):
         else:
             result["black"] = br
         result["played"] = ((gres == "1" or gres == "=" or gres == "0" or gres == "A") and opponent > 0) or (opponent == -1)
-        if res != "U":
+        if res != "U" and result["round"] <= self.currentround:
             self.append_result(cresults, result)
         return
 

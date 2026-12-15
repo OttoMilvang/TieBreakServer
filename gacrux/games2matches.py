@@ -184,8 +184,10 @@ class games2matches():
     # Add Forfeited matches to the list
     
     def add_forfeited(self):
+        self.forfeitedkeys = set()
         for forfeited in self.forfeitedlist:
             key = str(forfeited["round"]) + "-" + str(max(forfeited["white"], forfeited["black"])) + "-" + str(min(forfeited["white"], forfeited["black"]))
+            self.forfeitedkeys.add(key)
             if key not in self.matches:
                 self.matchid += 1
                 self.matches[key] = {"id": self.matchid, 
@@ -380,9 +382,15 @@ class games2matches():
         seq = self.parent.get_parameter(self.tournament, "teamSequence", default="WB")
         for key, tmatch in matches.items():
             (rnd, teama, teamb) = key.split("-")
+            # print(rnd, self.parent.get_parameter(self.tournament, "currentRound"))
             if (("black" not in tmatch) or tmatch["black"] is not None) and int(teamb) != 0:
                 games1 = tmatches[rnd + "-" + teama]["games"][:teamsize]
                 games2 = tmatches[rnd + "-" + teamb]["games"][:teamsize]
+                if key in getattr(self, "forfeitedkeys", set()):
+                    # A forfeited match (record 330): a team that did not turn up may have
+                    # no games at all. Its missing boards are empty.
+                    games1 = games1 + [0] * (teamsize - len(games1))
+                    games2 = games2 + [0] * (teamsize - len(games2))
 
                 if "black" in tmatch:  # decide color
                     white = self.parent.get_result_cid(tmatch, "white")
@@ -414,6 +422,8 @@ class games2matches():
                         if len(gamelist) == 0:
                             err = f"Error in teams, round {rnd}, {teama}-{teamb} has only {len( tmatch['games'])} games, but teamSize is {teamsize}"
                             self.parent.put_status(431, err)
+                            self.parent.put_status(431, self.tournament["fullName"])
+                            self.parent.put_status(431, self.get_parameter(self.tournament, "teamSize", default=0))
                             self.parent.put_status(431, "Add 300 Out-of-order records to solve this")
                             raise GacruxInputError(err + ". Add 300 Out-of-order records to solve this")
                         
@@ -493,7 +503,13 @@ class games2matches():
                         continue
                     cgame = games[game]
                     # wcol = self.tindex[seq[game % len(seq)]]  # Team with wcol is white (wrong) 
-                    wcol = "white" if cteam[self.parent.get_result_cid(cgame, "white")] == whitecid else "black"
+                    # wcol is the side of the game played by the white team. A forfeit win
+                    # as black has no white player, so it is found from the black player.
+                    gwhite = self.parent.get_result_cid(cgame, "white")
+                    if gwhite > 0:
+                        wcol = "white" if cteam[gwhite] == whitecid else "black"
+                    else:
+                        wcol = "black" if cteam[self.parent.get_result_cid(cgame, "black")] == whitecid else "white"
                     bcol = "black" if wcol == "white" else "white"
                     played = played or cgame["played"]
                     points[wcol] += scores.get_score(self.tournament, "game", self.parent.get_result_res(cgame, "white"))
