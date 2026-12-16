@@ -1102,7 +1102,11 @@ class ts2json(chessjson.chessjson):
 
     def prepare_team_section(self, tournament):
         for key, competitor in self.pcompetitors.items():
-            self.tcompetitors[competitor["teamName"]]["cplayers"].append(competitor)
+            team = self.tcompetitors[competitor["teamName"]]
+            team["cplayers"].append(competitor)
+            # The team competitor refers to the team (event.teams) of its players
+            if "teamId" not in team and "teamId" in competitor:
+                team["teamId"] = competitor["teamId"]
             competitor.pop("teamName", None)
 
     def add_accelerated(self, tournament, baku_ga):
