@@ -1,3 +1,44 @@
+2026-12-10  (version 1.12.66, release candidate)
+Added webserver
+- Buildin manual
+- Buildin online tie-break checker
+- Buildin online web-based pairing checker
+- Tie-break list
+
+
+2026-12-07  (version 1.12.66, release candidate)
+Chessjson structure
+Regulations may change from round to round. A value is read from the round's regulations and falls back to the event regulations.
+The rating of a competitor is a value (int or None). Older files with an object 
+{"list": ..., "rating": ...} are converted, only the value is kept.
+format.ratingUsed says which rating is used, separately for pairing (initial order)
+and for the rating-based tie-breaks:
+  {"pairing":  {"ratingList": ["TRF", "ITA"], "select": "max"},
+   "tiebreak": {"ratingList": ["TRF", "ITA"], "select": "max"}}
+  select: first, rated, max, min, none. Read from and written to TRF record 172.
+A rating-based tie-break is rejected when ratingUsed.tiebreak has select none unless /U switch is used.
+Acceleration is stored as a list of {"rounds": {"first", "last"},
+"competitors": {"first", "last"}, ...}.
+jsonscheme updated to the new structure.
+Warnings that do not change the status code (e.g. sex or birth date in a national record that differs from record 001).
+
+Team tournaments
+TRF output for team tournaments rewritten. Empty boards are written as a forfeit win without an opponent.
+A team that only has games without an opponent in a round gets the
+pairing-allocated bye if any of its players has it.
+fideteam: the tournament pairing number (art. 1.1) is given only to the teams registered to play the round, as for the individual systems.
+
+Tiebreak
+Fore SB (art. 8.3): the own result in the final round counts as a draw when paired against an opponent, as for Fore Buchholz.
+Fix the Fore adjustment, which used the last round in the loop instead of the final round.
+
+Rating
+FIDE Rating Regulations B.02 art. 8.3.1: a rating difference of more than 400 points counts as 400 for players rated below 2650 when computing rating change.
+Fix the norm floor in TPR (used the wrong key).
+
+tournamentgenerator
+A tournament where a round cannot be paired is skipped with a message instead of stopping the run.
+
 2026-11-01
 Improve reading of odd date/time formats
 Add support for alphanumeric fideId
@@ -13,8 +54,7 @@ Move rankOrder to regulations
 Move pairingSystem to regulations
 
 Bug fix.
-If FB marked lst played round fixed for all following TieBreaks, 
-so SB and BH was calculated as SB/F and
+If FB was in the rank order, the last played round was changed for all following tie-breaks, so SB and BH were calculated as SB/F and BH/F.
 
 2026-10-12
 

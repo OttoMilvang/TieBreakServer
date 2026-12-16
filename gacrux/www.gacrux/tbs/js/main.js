@@ -152,7 +152,6 @@ async function calculate() {
     attachTiebreaks(state.model, result);
     // The server reports the last round of the file; show the round that was asked for
     if (command.current_round > 0) state.model.tbRound = Math.min(command.current_round, state.model.rounds);
-    state.view.order = "tb";
     for (const i of [...state.view.openTb]) if (i >= state.model.tiebreaks.length) state.view.openTb.delete(i);
     draw();
   } catch (err) {

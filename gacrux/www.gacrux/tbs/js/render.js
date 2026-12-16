@@ -90,9 +90,10 @@ function header(model, view) {
   if (model.isTeam) h += `<th class="toggle" data-team="all" title="Show or hide all boards">${view.openTeams.size ? "&minus;" : "+"}</th>`;
   h += sortTh("rank", "Pl") + sortTh("start", "SNo") + `<th class="name">${model.isTeam ? "Team" : "Name"}</th>`;
   h += model.isTeam ? "<th>MP</th><th>GP</th>" : "<th>Rating</th><th>Pts</th>";
+  // Calculated rank after the points and before the rounds, as in TRF
+  if (hasTb) h += sortTh("tb", "Rank");
   for (let rd = 1; rd <= shownRounds(model); rd++) h += `<th>${rd}</th>`;
   if (hasTb) {
-    h += sortTh("tb", "Rank");
     model.tiebreaks.forEach((tb, i) => {
       const open = view.openTb.has(i);
       const title = `TB${i + 1}: ${tb.desc || tb.name} – click to ${open ? "hide" : "show"} the calculation`;
@@ -102,7 +103,7 @@ function header(model, view) {
   return h + "</tr>";
 }
 
-// The cells after the name: points columns, rounds, rank and tie-breaks
+// The cells after the name: points columns, rank, rounds and tie-breaks
 function mainRow(model, c, view, alt) {
   const hasTb = model.tiebreaks.length > 0;
   const open = view.openTeams.has(c.cid);
@@ -116,13 +117,13 @@ function mainRow(model, c, view, alt) {
   } else {
     r += `<td class="num">${esc(c.rating ?? "")}</td><td class="num">${esc(formatNumber(c.gamePoints, 1))}</td>`;
   }
+  if (hasTb) r += `<td class="tbrank ${view.order === "tb" ? "key" : ""}">${esc(c.tb ? c.tb.rank : "")}</td>`;
   for (let rd = 1; rd <= shownRounds(model); rd++) {
     const game = c.results[rd];
     const opponent = game && game.opponent > 0 ? model.byCid.get(game.opponent) : null;
     r += resultCell(model, game, view.order, opponent ? opponent.name : "", true);
   }
   if (hasTb) {
-    r += `<td class="tbrank ${view.order === "tb" ? "key" : ""}">${esc(c.tb ? c.tb.rank : "")}</td>`;
     model.tiebreaks.forEach((tb, i) => {
       const score = c.tb ? c.tb.scores[i] : "";
       r += `<td class="num">${esc(formatNumber(score, tb.precision))}</td>`;
@@ -141,6 +142,7 @@ function boardRows(model, c) {
   for (let board = 1; board <= model.teamSize; board++) {
     let r = `<tr class="board">${emptyCells(3)}<td class="name">Board ${board}</td>`;
     r += `<td></td><td class="num">${esc(formatNumber(boardPoints[board], 1))}</td>`;
+    if (model.tiebreaks.length) r += emptyCells(1);
     for (let rd = 1; rd <= shownRounds(model); rd++) {
       const result = c.results[rd];
       const game = result ? result.games.find(g => g.board === board) : null;
@@ -148,7 +150,7 @@ function boardRows(model, c) {
       const who = [model.playerName.get(game.player), model.playerName.get(game.opponent)].filter(Boolean).join(" vs ");
       r += resultCell(model, game, "start", who, false);
     }
-    if (model.tiebreaks.length) r += emptyCells(1 + model.tiebreaks.length);
+    if (model.tiebreaks.length) r += emptyCells(model.tiebreaks.length);
     rows += r + "</tr>";
   }
   return rows;
@@ -160,7 +162,7 @@ function calcRow(model, c, i) {
   const cut = detail.cut || [];
   let r = "<tr class=\"calc\">";
   if (model.isTeam) r += "<td></td>";
-  r += `<td></td><td>TB${i + 1}</td><td class="name">${esc(detail.desc || tb.desc || tb.name)}</td><td></td><td></td>`;
+  r += `<td></td><td>TB${i + 1}</td><td class="name">${esc(detail.desc || tb.desc || tb.name)}</td><td></td><td></td><td></td>`;
   for (let rd = 1; rd <= shownRounds(model); rd++) {
     const value = detail[rd];
     if (value === undefined || value === null) { r += "<td></td>"; continue; }
@@ -168,7 +170,6 @@ function calcRow(model, c, i) {
     if (cut.includes(rd) || cut.includes(String(rd))) html = `<del title="Cut">${html}</del>`;
     r += `<td>${html}</td>`;
   }
-  r += "<td></td>";
   model.tiebreaks.forEach((t, j) => {
     r += j === i ? `<td class="num val">${esc(formatNumber(detail.val, t.precision))}</td>` : "<td></td>";
   });
