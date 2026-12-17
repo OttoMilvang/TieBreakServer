@@ -1406,15 +1406,22 @@ class tiebreak:
             dividend = cmp["tbval"][prefix + "sssc"]["val"]
             divisor = 1
             key = points[0]
+            # C.07 13.4: the divisor is the highest primary score achievable in the
+            # tournament (all rounds, not the rounds played so far) divided by the
+            # highest secondary score achievable in a single match, rounded down.
+            # teamSize gives the boards of a match; maxboard (boards seen in the
+            # games) is only the fallback, as it is 0 before the first round.
+            boards = self.teamsize if self.teamsize > 1 else max(self.maxboard, 1)
             if key == "m":
                 score = cmp["tbval"]["gpoints_" + "points"]["val"]
-                divisor = math.floor(scoretype["W"] * currentround / self.gamescore["W"] / self.maxboard)
+                divisor = math.floor(scoretype["W"] * self.rounds / (self.gamescore["W"] * boards))
             elif key == "g":
                 score = cmp["tbval"]["mpoints_" + "points"]["val"]
-                divisor = math.floor(scoretype["W"] * currentround * self.maxboard / self.matchscore["W"])
+                divisor = math.floor(scoretype["W"] * self.rounds * boards / self.matchscore["W"])
             nlim = tb["modifiers"].get("nlim", Decimal("0.0"))
             if nlim > 0:
                 divisor = nlim
+            divisor = max(divisor, 1)
             val = (score + dividend / divisor).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
             cmp["tbval"][prefix + "sssc"] = {"val": val}
         return "sssc"

@@ -335,7 +335,7 @@ class commonmain:
                 teamtournament = self.chj.get_parameter(tournament, "teamTournament", default=False)
                 self.chj.put_parameter(tournament, "pairingSystem", ["fideteam"] if teamtournament else ["dutch"])
             methodlist = self.chj.get_parameter(tournament, "pairingSystem")
-            if params["verbose"] > 0:
+            if params["verbose"] > 0 and len(methodlist) > 0 and methodlist[0] != "":
                 print("Pairing system: " + "-".join(methodlist))
 
             primary = [arg for arg in methodlist if arg in ["mp", "gp", "match", "game"]]
