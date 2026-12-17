@@ -808,6 +808,7 @@ class ts2json(chessjson.chessjson):
     def update_tournament_teamcompetitors(self, tournament):
         if not self.get_parameter(tournament, "teamTournament"):
             return
+        self.sort_team_players(tournament)
         current = self.current_id
         matchlist =  tournament["matchList"]
         g2m = games2matches.games2matches(self, tournament, {"current_id": self.current_id,
@@ -820,6 +821,22 @@ class ts2json(chessjson.chessjson):
         self.current_id = g2m.get_current_id()
         return
 
+
+    # sort_team_players
+    # The players of each team are listed in the order they were read. Sort them by
+    # the board order ("order", TS "Table") in their profiles, both the profile ids
+    # in event.teams and the player competitors (cplayers) of each team competitor.
+    # Players without an order are kept, in read order, after those with one.
+
+    def sort_team_players(self, tournament):
+        def key(pid):
+            order = self.pid[pid].get("order", 0) if pid in self.pid else 0
+            return (order <= 0, order)
+        for team in self.chessjson["event"]["teams"]:
+            team["players"].sort(key=key)
+        for team in tournament["competitors"]:
+            team.get("cplayers", []).sort(key=lambda player: key(player.get("profileId", 0)))
+        return
 
     # ==============================
     #
@@ -892,7 +909,7 @@ class ts2json(chessjson.chessjson):
             elif key == "Ln":
                 profile["lastName"] = value
             elif key == "Table":
-                pass
+                profile["order"] = helpers.parse_int(value)
             elif key == "GPgroup":
                 pass
             elif key == "Born":
@@ -1031,7 +1048,7 @@ class ts2json(chessjson.chessjson):
             if key == "StartNo":
                 competitor["cid"] = helpers.parse_int(value)
             elif key == "Available":
-                teamProfile["present"] = value == "Y"
+                competitor["present"] = value == "Y"
             elif key == "Teamname":
                 teamProfile["teamName"] = helpers.ascii_name(value)
             elif key == "Group":

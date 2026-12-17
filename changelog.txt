@@ -1,6 +1,9 @@
+2026-12-17  (version 1.12.66, release candidate)
+Fixes for HPB, and forfeited games in TournamentService files
+Added link to online manual with --help
+
 2026-12-10  (version 1.12.66, release candidate)
 Added webserver
-- Buildin manual
 - Buildin online tie-break checker
 - Buildin online web-based pairing checker
 - Tie-break list

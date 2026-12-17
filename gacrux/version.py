@@ -13,7 +13,7 @@ def version():
         "version_major": 1,
         "version_minor": 12,
         "version_patch": 66,
-        "version_date": "2026-12-16",
+        "version_date": "2026-12-17",
        }
 
 if __name__ == "__main__":

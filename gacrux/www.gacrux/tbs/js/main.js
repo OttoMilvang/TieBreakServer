@@ -87,8 +87,10 @@ async function convert() {
     state.origin = answer.origin || "";
     state.model = null;
     setTournament(firstTournamentNo(state.event));
+    await autoCalculate();
+    // Notes from reading the file, unless the calculation reported an error
     const notes = (answer.status && answer.status.error) || [];
-    if (notes.length) showStatus("info", "Notes from reading the file", notes);
+    if (notes.length && $("status").hidden) showStatus("info", "Notes from reading the file", notes);
   } catch (err) {
     showError(err);
   } finally {
@@ -122,6 +124,11 @@ function fillGroups() {
 }
 
 // ---------- Calculating tie-breaks ----------
+
+// Calculate the rank at once when a tournament is read, if it has a rank order
+async function autoCalculate() {
+  if (rankOrder().length) await calculate();
+}
 
 function rankOrder() {
   const list = [];
@@ -242,7 +249,7 @@ function init() {
 
   $("encoding").addEventListener("change", () => { if (state.bytes) convert(); });
   $("settings").addEventListener("submit", e => { e.preventDefault(); calculate(); });
-  $("group").addEventListener("change", e => setTournament(e.target.value));
+  $("group").addEventListener("change", e => { setTournament(e.target.value); autoCalculate(); });
   $("standings").addEventListener("click", onTableClick);
   $("showcalc").addEventListener("change", e => {
     state.view.openTb = e.target.checked ? new Set(state.model.tiebreaks.map((_, i) => i)) : new Set();
